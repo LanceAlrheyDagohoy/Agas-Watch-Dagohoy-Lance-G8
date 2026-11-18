@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}My Profile | Agas-Watch{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ACCOUNT SETTINGS</p><h1>My Profile</h1></div><a class="primary small-button" href="{% url 'profile_edit' %}">Edit Profile</a></div>
+<section class="panel profile-panel">
+  <div class="avatar">{{ user.full_name|first|upper }}</div>
+  <h2>{{ user.full_name }}</h2>
+  <p class="muted">@{{ user.username }}</p>
+  <div class="profile-row"><span>Email</span><strong>{{ user.email }}</strong></div>
+  <div class="profile-row"><span>Contact number</span><strong>{{ user.contact_number|default:"Not provided" }}</strong></div>
+  <div class="profile-row"><span>Account role</span><strong>{{ user.get_role_display }}</strong></div>
+</section>
+{% endblock %}

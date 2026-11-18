@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Zone Manager Dashboard | Agas-Watch{% endblock %}
+{% block content %}
+<p class="eyebrow">AUTHORIZED PROJECT PERSONNEL</p>
+<h1>Zone Manager Dashboard</h1>
+<p class="muted">Welcome, {{ user.full_name }}. This dashboard is reserved for authorized zone managers.</p>
+<div class="dashboard-grid">
+  <article class="panel"><span class="panel-icon">🏘️</span><h2>Barangay Management</h2><p>Barangay records will be managed in a later project phase.</p></article>
+  <article class="panel"><span class="panel-icon">📍</span><h2>Zone Management</h2><p>Create and maintain active community zones in a later phase.</p></article>
+  <article class="panel"><span class="panel-icon">👥</span><h2>Account Administration</h2><p>Authorized staff account roles can currently be managed through Django Admin.</p><a href="/admin/">Open Django Admin</a></article>
+</div>
+{% endblock %}

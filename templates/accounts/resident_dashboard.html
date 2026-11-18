@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Resident Dashboard | Agas-Watch{% endblock %}
+{% block content %}
+<p class="eyebrow">RESIDENT PORTAL</p>
+<h1>Welcome, {{ user.full_name }}!</h1>
+<p class="muted">Your community water information will be available here.</p>
+<div class="dashboard-grid">
+  <article class="panel"><span class="panel-icon">💧</span><h2>Water Status</h2><p>Zone status monitoring will be added in a later project phase.</p></article>
+  <article class="panel"><span class="panel-icon">📍</span><h2>My Zone</h2><p>Your selected barangay and zone feature is coming next.</p></article>
+  <article class="panel"><span class="panel-icon">📋</span><h2>My Reports</h2><p>Your water report history will appear here.</p></article>
+</div>
+<a class="secondary-link" href="{% url 'profile' %}">View or update my profile →</a>
+{% endblock %}
