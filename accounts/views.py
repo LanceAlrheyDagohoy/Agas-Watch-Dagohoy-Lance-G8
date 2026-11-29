@@ -79,10 +79,42 @@ def resident_dashboard(request):
     else:
         form = ZoneSelectionForm(user=request.user)
 
+    selected_zone = request.user.selected_zone
+
+    if selected_zone:
+        zone_reports = WaterReport.objects.filter(
+            zone=selected_zone
+        ).select_related("user").order_by("-reported_at")
+
+        recent_reports = zone_reports[:5]
+        latest_water_report = zone_reports.first()
+
+    else:
+        recent_reports = WaterReport.objects.none()
+        latest_water_report = None
+
+    my_reports = WaterReport.objects.filter(
+        user=request.user
+    ).select_related(
+        "zone",
+        "zone__barangay"
+    ).order_by("-reported_at")[:5]
+
+    my_reports_count = WaterReport.objects.filter(
+        user=request.user
+    ).count()
+
     return render(
         request,
         "accounts/resident_dashboard.html",
-        {"zone_form": form}
+        {
+            "zone_form": form,
+            "selected_zone": selected_zone,
+            "recent_reports": recent_reports,
+            "latest_water_report": latest_water_report,
+            "my_reports": my_reports,
+            "my_reports_count": my_reports_count,
+        }
     )
 
 

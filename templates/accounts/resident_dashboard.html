@@ -5,6 +5,7 @@
 
 {% block content %}
 
+<!-- WELCOME SECTION -->
 <section class="welcome-section">
 
     <div class="welcome-content">
@@ -32,9 +33,7 @@
     </div>
 
     <div class="welcome-illustration">
-        <div class="water-circle">
-            💧
-        </div>
+        <div class="water-circle">💧</div>
         <span class="water-decoration water-decoration-one"></span>
         <span class="water-decoration water-decoration-two"></span>
     </div>
@@ -42,6 +41,7 @@
 </section>
 
 
+<!-- RESIDENT OVERVIEW -->
 <section class="section-heading">
     <div>
         <span class="eyebrow">YOUR COMMUNITY</span>
@@ -53,7 +53,7 @@
 
 <div class="dashboard-grid">
 
-    <!-- Water Reporting Card -->
+    <!-- WATER REPORTING CARD -->
     <article class="dashboard-card report-card">
 
         <div class="card-top">
@@ -87,7 +87,7 @@
     </article>
 
 
-    <!-- My Zone Card -->
+    <!-- MY ZONE CARD -->
     <article class="dashboard-card">
 
         <div class="card-top">
@@ -142,7 +142,7 @@
     </article>
 
 
-    <!-- My Reports Card -->
+    <!-- MY REPORTS CARD -->
     <article class="dashboard-card">
 
         <div class="card-top">
@@ -153,13 +153,14 @@
         <h3>My Reports</h3>
 
         <p>
-            Your submitted water reports and reporting activity
-            will be displayed here in a future update.
+            You have submitted
+            <strong>{{ my_reports_count }}</strong>
+            water report{{ my_reports_count|pluralize }} so far.
         </p>
 
         <div class="coming-soon">
             <span></span>
-            Report history coming soon
+            Personal report history below
         </div>
 
     </article>
@@ -167,7 +168,318 @@
 </div>
 
 
-<!-- Zone Selection -->
+<!-- =========================================
+     PHASE 6: LATEST WATER STATUS
+========================================= -->
+
+<section class="section-heading reports-heading">
+    <div>
+        <span class="eyebrow">COMMUNITY WATER MONITORING</span>
+        <h2>Water Supply Updates</h2>
+        <p class="muted">
+            View the latest water supply reports from your selected Zone.
+        </p>
+    </div>
+</section>
+
+
+{% if selected_zone %}
+
+    <!-- LATEST WATER STATUS CARD -->
+    <section class="latest-water-card">
+
+        <div class="latest-water-header">
+            <div>
+                <span class="eyebrow">LATEST ZONE UPDATE</span>
+                <h3>Current Reported Water Status</h3>
+            </div>
+
+            <span class="latest-water-icon">💧</span>
+        </div>
+
+        {% if latest_water_report %}
+
+            <div class="latest-water-content">
+
+                {% if latest_water_report.status == "STRONG" %}
+                    <span class="water-status-badge water-strong">
+                        Strong Water Supply
+                    </span>
+
+                {% elif latest_water_report.status == "WEAK" %}
+                    <span class="water-status-badge water-weak">
+                        Weak Water Supply
+                    </span>
+
+                {% elif latest_water_report.status == "NO_WATER" %}
+                    <span class="water-status-badge water-none">
+                        No Water Supply
+                    </span>
+                {% endif %}
+
+                <p class="latest-water-location">
+                    📍 {{ selected_zone.barangay.name }},
+                    {{ selected_zone.zone_name }}
+                </p>
+
+                {% if latest_water_report.remarks %}
+                    <p class="latest-water-remarks">
+                        "{{ latest_water_report.remarks }}"
+                    </p>
+                {% else %}
+                    <p class="latest-water-remarks muted">
+                        No additional remarks were provided.
+                    </p>
+                {% endif %}
+
+                <div class="report-meta">
+                    Reported by
+                    <strong>
+                        {{ latest_water_report.user.full_name }}
+                    </strong>
+                    <span>•</span>
+                    {{ latest_water_report.reported_at|date:"M d, Y - g:i A" }}
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-reports">
+                <span>💧</span>
+                <h4>No Water Reports Yet</h4>
+                <p>
+                    There are currently no submitted water reports
+                    for your selected Zone.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- =========================================
+         RECENT COMMUNITY REPORTS
+    ========================================= -->
+
+    <section class="reports-panel">
+
+        <div class="reports-panel-header">
+            <div>
+                <span class="eyebrow">COMMUNITY ACTIVITY</span>
+                <h3>Recent Water Reports</h3>
+                <p class="muted">
+                    Latest reports submitted by residents in your Zone.
+                </p>
+            </div>
+
+            <span class="report-count">Latest 5</span>
+        </div>
+
+        {% if recent_reports %}
+
+            <div class="reports-list">
+
+                {% for report in recent_reports %}
+
+                    <article class="report-item">
+
+                        <div class="report-status-indicator
+                            {% if report.status == 'STRONG' %}
+                                indicator-strong
+                            {% elif report.status == 'WEAK' %}
+                                indicator-weak
+                            {% elif report.status == 'NO_WATER' %}
+                                indicator-none
+                            {% endif %}">
+                        </div>
+
+                        <div class="report-item-content">
+
+                            <div class="report-item-top">
+
+                                <strong>
+                                    {{ report.user.full_name }}
+                                </strong>
+
+                                {% if report.status == "STRONG" %}
+                                    <span class="water-status-badge water-strong">
+                                        Strong
+                                    </span>
+
+                                {% elif report.status == "WEAK" %}
+                                    <span class="water-status-badge water-weak">
+                                        Weak
+                                    </span>
+
+                                {% elif report.status == "NO_WATER" %}
+                                    <span class="water-status-badge water-none">
+                                        No Water
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+                            {% if report.remarks %}
+                                <p class="report-remarks">
+                                    {{ report.remarks }}
+                                </p>
+                            {% else %}
+                                <p class="report-remarks muted">
+                                    No additional remarks.
+                                </p>
+                            {% endif %}
+
+                            <span class="report-time">
+                                {{ report.reported_at|date:"M d, Y - g:i A" }}
+                            </span>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-reports">
+                <span>📋</span>
+                <h4>No Recent Reports</h4>
+                <p>
+                    Reports submitted by residents in your Zone
+                    will appear here.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+{% else %}
+
+    <section class="reports-panel">
+        <div class="empty-reports">
+            <span>📍</span>
+            <h4>Location Not Set</h4>
+            <p>
+                Please select your Barangay and Zone below
+                to view community water reports.
+            </p>
+        </div>
+    </section>
+
+{% endif %}
+
+
+<!-- =========================================
+     MY PERSONAL REPORT HISTORY
+========================================= -->
+
+<section class="reports-panel my-history-panel">
+
+    <div class="reports-panel-header">
+        <div>
+            <span class="eyebrow">PERSONAL ACTIVITY</span>
+            <h3>My Report History</h3>
+            <p class="muted">
+                Review your previously submitted water reports.
+            </p>
+        </div>
+
+        <span class="report-count">
+            {{ my_reports_count }} Total
+        </span>
+    </div>
+
+    {% if my_reports %}
+
+        <div class="reports-list">
+
+            {% for report in my_reports %}
+
+                <article class="report-item">
+
+                    <div class="report-status-indicator
+                        {% if report.status == 'STRONG' %}
+                            indicator-strong
+                        {% elif report.status == 'WEAK' %}
+                            indicator-weak
+                        {% elif report.status == 'NO_WATER' %}
+                            indicator-none
+                        {% endif %}">
+                    </div>
+
+                    <div class="report-item-content">
+
+                        <div class="report-item-top">
+
+                            <strong>
+                                {{ report.zone.barangay.name }},
+                                {{ report.zone.zone_name }}
+                            </strong>
+
+                            {% if report.status == "STRONG" %}
+                                <span class="water-status-badge water-strong">
+                                    Strong
+                                </span>
+
+                            {% elif report.status == "WEAK" %}
+                                <span class="water-status-badge water-weak">
+                                    Weak
+                                </span>
+
+                            {% elif report.status == "NO_WATER" %}
+                                <span class="water-status-badge water-none">
+                                    No Water
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                        {% if report.remarks %}
+                            <p class="report-remarks">
+                                {{ report.remarks }}
+                            </p>
+                        {% else %}
+                            <p class="report-remarks muted">
+                                No additional remarks.
+                            </p>
+                        {% endif %}
+
+                        <span class="report-time">
+                            {{ report.reported_at|date:"M d, Y - g:i A" }}
+                        </span>
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-reports">
+            <span>📋</span>
+            <h4>You Have No Reports Yet</h4>
+            <p>
+                Your submitted water reports will appear here.
+            </p>
+        </div>
+
+    {% endif %}
+
+</section>
+
+
+<!-- =========================================
+     ZONE SELECTION
+========================================= -->
+
 <section class="section-heading zone-heading" id="zone-selection">
 
     <div>
@@ -249,6 +561,7 @@
 </section>
 
 
+<!-- PROFILE LINK -->
 <div class="dashboard-bottom-link">
     <span>Need to update your personal information?</span>
 
@@ -258,6 +571,7 @@
 </div>
 
 
+<!-- BARANGAY AND ZONE FILTER -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
