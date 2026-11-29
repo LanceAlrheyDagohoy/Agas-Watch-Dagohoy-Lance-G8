@@ -41,6 +41,12 @@ urlpatterns = [
     ),
 
     path(
+        "resident/report-history/",
+        views.resident_report_history,
+        name="resident_report_history"
+    ),
+
+    path(
         "manager/",
         views.manager_dashboard,
         name="manager_dashboard"

@@ -84,7 +84,11 @@ def resident_dashboard(request):
     if selected_zone:
         zone_reports = WaterReport.objects.filter(
             zone=selected_zone
-        ).select_related("user").order_by("-reported_at")
+        ).select_related(
+            "user",
+            "zone",
+            "zone__barangay"
+        ).order_by("-reported_at")
 
         recent_reports = zone_reports[:5]
         latest_water_report = zone_reports.first()
@@ -161,6 +165,25 @@ def submit_water_report(request):
         {
             "form": form,
             "selected_zone": selected_zone,
+        }
+    )
+
+
+@resident_required
+def resident_report_history(request):
+    reports = WaterReport.objects.filter(
+        user=request.user
+    ).select_related(
+        "zone",
+        "zone__barangay"
+    ).order_by("-reported_at")
+
+    return render(
+        request,
+        "accounts/resident_report_history.html",
+        {
+            "reports": reports,
+            "total_reports": reports.count(),
         }
     )
 
