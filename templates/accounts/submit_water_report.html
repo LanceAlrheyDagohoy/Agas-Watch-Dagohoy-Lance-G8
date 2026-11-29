@@ -1,0 +1,165 @@
+
+{% extends "base.html" %}
+
+{% block title %}Submit Water Report | Agas-Watch{% endblock %}
+
+{% block content %}
+
+<div class="report-page">
+
+    <a class="back-link" href="{% url 'resident_dashboard' %}">
+        ← Back to Dashboard
+    </a>
+
+    <section class="report-heading">
+        <span class="eyebrow">COMMUNITY WATER MONITORING</span>
+
+        <h1>Submit Water Report</h1>
+
+        <p>
+            Help your community stay informed by reporting
+            the current water supply condition in your area.
+        </p>
+    </section>
+
+
+    <!-- Reporting Location -->
+    <section class="report-location-card">
+
+        <div class="report-location-icon">📍</div>
+
+        <div class="report-location-content">
+            <span class="card-label">YOUR REPORTING LOCATION</span>
+
+            <h3>{{ selected_zone.barangay.name }}</h3>
+
+            <p>{{ selected_zone.zone_name }}</p>
+        </div>
+
+        <span class="location-verified">
+            ✓ Saved Location
+        </span>
+
+    </section>
+
+
+    <!-- Report Form -->
+    <section class="report-form-card">
+
+        <div class="form-heading">
+            <div class="form-heading-icon">💧</div>
+
+            <div>
+                <h2>Water Supply Condition</h2>
+                <p>Select the status that best describes your current water supply.</p>
+            </div>
+        </div>
+
+
+        <form method="POST" class="water-report-form">
+
+            {% csrf_token %}
+
+            <div class="form-group status-form-group">
+
+                <label class="form-section-label">
+                    Current Water Status
+                </label>
+
+                <div class="status-options">
+                    {% for radio in form.status %}
+                        <label class="status-option
+                            {% if radio.data.value == 'STRONG' %}strong-option{% endif %}
+                            {% if radio.data.value == 'WEAK' %}weak-option{% endif %}
+                            {% if radio.data.value == 'NO_WATER' %}no-water-option{% endif %}">
+
+                            {{ radio.tag }}
+
+                            <span class="status-option-content">
+
+                                {% if radio.data.value == 'STRONG' %}
+                                    <span class="status-emoji">💧</span>
+                                    <strong>Strong</strong>
+                                    <small>Normal water supply</small>
+
+                                {% elif radio.data.value == 'WEAK' %}
+                                    <span class="status-emoji">🚿</span>
+                                    <strong>Weak</strong>
+                                    <small>Low water pressure</small>
+
+                                {% elif radio.data.value == 'NO_WATER' %}
+                                    <span class="status-emoji">🚱</span>
+                                    <strong>No Water</strong>
+                                    <small>No water supply</small>
+                                {% endif %}
+
+                            </span>
+
+                        </label>
+                    {% endfor %}
+                </div>
+
+                {% for error in form.status.errors %}
+                    <p class="error-message">{{ error }}</p>
+                {% endfor %}
+
+            </div>
+
+
+            <div class="form-group remarks-group">
+
+                <label for="{{ form.remarks.id_for_label }}">
+                    Additional Remarks
+                    <span class="optional-label">OPTIONAL</span>
+                </label>
+
+                <p class="field-description">
+                    Add any details that may help other residents understand the situation.
+                </p>
+
+                {{ form.remarks }}
+
+                {% for error in form.remarks.errors %}
+                    <p class="error-message">{{ error }}</p>
+                {% endfor %}
+
+            </div>
+
+
+            {% for error in form.non_field_errors %}
+                <p class="error-message">{{ error }}</p>
+            {% endfor %}
+
+
+            <div class="report-form-footer">
+
+                <div class="privacy-note">
+                    <span>🔒</span>
+                    Your report will be linked to your account and saved Zone.
+                </div>
+
+                <button type="submit" class="primary-button submit-report-button">
+                    Submit Water Report
+                    <span>→</span>
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <div class="report-tip">
+        <span>💡</span>
+
+        <p>
+            <strong>Reporting tip:</strong>
+            Please submit an accurate report based on the current
+            water supply condition in your area.
+        </p>
+    </div>
+
+</div>
+
+{% endblock %}

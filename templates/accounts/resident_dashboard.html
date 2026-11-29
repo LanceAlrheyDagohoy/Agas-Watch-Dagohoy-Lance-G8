@@ -1,13 +1,311 @@
+
 {% extends "base.html" %}
+
 {% block title %}Resident Dashboard | Agas-Watch{% endblock %}
+
 {% block content %}
-<p class="eyebrow">RESIDENT PORTAL</p>
-<h1>Welcome, {{ user.full_name }}!</h1>
-<p class="muted">Your community water information will be available here.</p>
+
+<section class="welcome-section">
+
+    <div class="welcome-content">
+        <span class="eyebrow">RESIDENT PORTAL</span>
+
+        <h1>Welcome back, {{ user.full_name }}!</h1>
+
+        <p>
+            Stay informed about your community's water supply.
+            Submit reports and monitor your selected Zone.
+        </p>
+
+        <div class="welcome-location">
+            <span class="location-icon">📍</span>
+
+            <span>
+                {% if user.selected_zone %}
+                    {{ user.selected_zone.barangay.name }},
+                    {{ user.selected_zone.zone_name }}
+                {% else %}
+                    No location selected yet
+                {% endif %}
+            </span>
+        </div>
+    </div>
+
+    <div class="welcome-illustration">
+        <div class="water-circle">
+            💧
+        </div>
+        <span class="water-decoration water-decoration-one"></span>
+        <span class="water-decoration water-decoration-two"></span>
+    </div>
+
+</section>
+
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">YOUR COMMUNITY</span>
+        <h2>Resident Overview</h2>
+        <p class="muted">Manage your water monitoring activities.</p>
+    </div>
+</section>
+
+
 <div class="dashboard-grid">
-  <article class="panel"><span class="panel-icon">💧</span><h2>Water Status</h2><p>Zone status monitoring will be added in a later project phase.</p></article>
-  <article class="panel"><span class="panel-icon">📍</span><h2>My Zone</h2><p>Your selected barangay and zone feature is coming next.</p></article>
-  <article class="panel"><span class="panel-icon">📋</span><h2>My Reports</h2><p>Your water report history will appear here.</p></article>
+
+    <!-- Water Reporting Card -->
+    <article class="dashboard-card report-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-teal">💧</div>
+            <span class="card-label">WATER MONITORING</span>
+        </div>
+
+        <h3>Water Status Report</h3>
+
+        <p>
+            Share the current water supply condition in your
+            community to help keep residents informed.
+        </p>
+
+        {% if user.selected_zone and user.selected_zone.is_active %}
+
+            <a class="primary-button card-button"
+               href="{% url 'submit_water_report' %}">
+                Submit Water Report
+                <span>→</span>
+            </a>
+
+        {% else %}
+
+            <div class="notice-box">
+                Select an active Zone before submitting a report.
+            </div>
+
+        {% endif %}
+
+    </article>
+
+
+    <!-- My Zone Card -->
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-blue">📍</div>
+            <span class="card-label">MY LOCATION</span>
+        </div>
+
+        <h3>My Barangay and Zone</h3>
+
+        {% if user.selected_zone %}
+
+            <div class="location-details">
+                <div>
+                    <span>Barangay</span>
+                    <strong>{{ user.selected_zone.barangay.name }}</strong>
+                </div>
+
+                <div>
+                    <span>Zone</span>
+                    <strong>{{ user.selected_zone.zone_name }}</strong>
+                </div>
+            </div>
+
+            {% if user.selected_zone.is_active %}
+                <span class="status-pill status-active">
+                    <span class="status-dot"></span>
+                    Active Zone
+                </span>
+            {% else %}
+                <span class="status-pill status-inactive">
+                    <span class="status-dot"></span>
+                    Inactive Zone
+                </span>
+            {% endif %}
+
+        {% else %}
+
+            <p>
+                You have not selected your Barangay and Zone yet.
+            </p>
+
+        {% endif %}
+
+        <a class="text-link" href="#zone-selection">
+            {% if user.selected_zone %}
+                Update My Location →
+            {% else %}
+                Select My Location →
+            {% endif %}
+        </a>
+
+    </article>
+
+
+    <!-- My Reports Card -->
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-purple">📋</div>
+            <span class="card-label">REPORT ACTIVITY</span>
+        </div>
+
+        <h3>My Reports</h3>
+
+        <p>
+            Your submitted water reports and reporting activity
+            will be displayed here in a future update.
+        </p>
+
+        <div class="coming-soon">
+            <span></span>
+            Report history coming soon
+        </div>
+
+    </article>
+
 </div>
-<a class="secondary-link" href="{% url 'profile' %}">View or update my profile →</a>
+
+
+<!-- Zone Selection -->
+<section class="section-heading zone-heading" id="zone-selection">
+
+    <div>
+        <span class="eyebrow">LOCATION SETTINGS</span>
+        <h2>My Barangay and Zone</h2>
+
+        <p class="muted">
+            Your selected location will automatically be used
+            when you submit water status reports.
+        </p>
+    </div>
+
+</section>
+
+
+<section class="settings-card">
+
+    <div class="settings-header">
+        <div class="settings-icon">📍</div>
+
+        <div>
+            <h3>Set Your Reporting Location</h3>
+            <p>
+                Choose the Barangay and Zone where you currently reside.
+            </p>
+        </div>
+    </div>
+
+    <form method="POST" class="zone-form">
+
+        {% csrf_token %}
+
+        <div class="form-row">
+
+            <div class="form-group">
+
+                <label for="{{ zone_form.barangay.id_for_label }}">
+                    Barangay
+                </label>
+
+                {{ zone_form.barangay }}
+
+                {% for error in zone_form.barangay.errors %}
+                    <p class="error-message">{{ error }}</p>
+                {% endfor %}
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="{{ zone_form.zone.id_for_label }}">
+                    Zone
+                </label>
+
+                {{ zone_form.zone }}
+
+                {% for error in zone_form.zone.errors %}
+                    <p class="error-message">{{ error }}</p>
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+        {% for error in zone_form.non_field_errors %}
+            <p class="error-message">{{ error }}</p>
+        {% endfor %}
+
+        <div class="form-actions">
+            <button type="submit" class="primary-button">
+                Save My Location
+                <span>→</span>
+            </button>
+        </div>
+
+    </form>
+
+</section>
+
+
+<div class="dashboard-bottom-link">
+    <span>Need to update your personal information?</span>
+
+    <a class="text-link" href="{% url 'profile' %}">
+        View or update my profile →
+    </a>
+</div>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const barangaySelect = document.getElementById("id_barangay");
+    const zoneSelect = document.getElementById("id_zone");
+
+    if (!barangaySelect || !zoneSelect) {
+        return;
+    }
+
+    function filterZones(resetSelection) {
+
+        const selectedBarangay = barangaySelect.value;
+
+        Array.from(zoneSelect.options).forEach(function (option) {
+
+            if (!option.value) {
+                option.hidden = false;
+                return;
+            }
+
+            const belongsToBarangay =
+                option.dataset.barangay === selectedBarangay;
+
+            option.hidden = !belongsToBarangay;
+
+        });
+
+        const selectedOption =
+            zoneSelect.options[zoneSelect.selectedIndex];
+
+        if (
+            resetSelection &&
+            selectedOption &&
+            selectedOption.dataset.barangay !== selectedBarangay
+        ) {
+            zoneSelect.value = "";
+        }
+
+    }
+
+    filterZones(false);
+
+    barangaySelect.addEventListener("change", function () {
+        filterZones(true);
+    });
+
+});
+</script>
+
 {% endblock %}

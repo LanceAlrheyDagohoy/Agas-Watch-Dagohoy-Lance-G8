@@ -1,12 +1,116 @@
+
 {% extends "base.html" %}
+
 {% block title %}Zone Manager Dashboard | Agas-Watch{% endblock %}
+
 {% block content %}
-<p class="eyebrow">AUTHORIZED PROJECT PERSONNEL</p>
-<h1>Zone Manager Dashboard</h1>
-<p class="muted">Welcome, {{ user.full_name }}. This dashboard is reserved for authorized zone managers.</p>
+
+<section class="welcome-section manager-welcome">
+
+    <div class="welcome-content">
+        <span class="eyebrow">AUTHORIZED PERSONNEL</span>
+
+        <h1>Zone Manager Dashboard</h1>
+
+        <p>
+            Welcome, {{ user.full_name }}.
+            Manage your community monitoring activities through Agas-Watch.
+        </p>
+
+        <div class="welcome-location">
+            <span class="location-icon">🛡️</span>
+            <span>Zone Manager Account</span>
+        </div>
+    </div>
+
+    <div class="welcome-illustration">
+        <div class="water-circle">🏘️</div>
+        <span class="water-decoration water-decoration-one"></span>
+        <span class="water-decoration water-decoration-two"></span>
+    </div>
+
+</section>
+
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">MANAGEMENT OVERVIEW</span>
+        <h2>Management Tools</h2>
+        <p class="muted">
+            Access the available administrative tools.
+        </p>
+    </div>
+</section>
+
+
 <div class="dashboard-grid">
-  <article class="panel"><span class="panel-icon">🏘️</span><h2>Barangay Management</h2><p>Barangay records will be managed in a later project phase.</p></article>
-  <article class="panel"><span class="panel-icon">📍</span><h2>Zone Management</h2><p>Create and maintain active community zones in a later phase.</p></article>
-  <article class="panel"><span class="panel-icon">👥</span><h2>Account Administration</h2><p>Authorized staff account roles can currently be managed through Django Admin.</p><a href="/admin/">Open Django Admin</a></article>
+
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-teal">🏘️</div>
+            <span class="card-label">LOCATION DATA</span>
+        </div>
+
+        <h3>Barangay Management</h3>
+
+        <p>
+            Barangay records and location information will be
+            managed through a future management feature.
+        </p>
+
+        <div class="coming-soon">
+            <span></span>
+            Coming in a later phase
+        </div>
+
+    </article>
+
+
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-blue">📍</div>
+            <span class="card-label">ZONE DATA</span>
+        </div>
+
+        <h3>Zone Management</h3>
+
+        <p>
+            Maintain community Zones and their active status
+            as the system's management features are developed.
+        </p>
+
+        <div class="coming-soon">
+            <span></span>
+            Coming in a later phase
+        </div>
+
+    </article>
+
+
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-purple">👥</div>
+            <span class="card-label">USER ADMINISTRATION</span>
+        </div>
+
+        <h3>Account Administration</h3>
+
+        <p>
+            Access Django Admin to manage authorized accounts
+            and other administrative records.
+        </p>
+
+        <a class="primary-button card-button"
+           href="/admin/">
+            Open Django Admin
+            <span>→</span>
+        </a>
+
+    </article>
+
 </div>
+
 {% endblock %}

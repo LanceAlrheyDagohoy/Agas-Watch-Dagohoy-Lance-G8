@@ -18,5 +18,13 @@ class User(AbstractUser):
         default=Role.RESIDENT,
     )
 
+    selected_zone = models.ForeignKey(
+    "monitoring.Zone",
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name="users",
+    )
+
     def __str__(self):
         return f"{self.username} ({self.get_role_display()})"
