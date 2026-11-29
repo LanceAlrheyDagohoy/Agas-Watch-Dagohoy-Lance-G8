@@ -1,14 +1,60 @@
+
 from django.urls import path
 from django.contrib.auth import views as auth_views
+
 from . import views
+
 
 urlpatterns = [
     path("register/", views.register_view, name="register"),
-    path("login/", auth_views.LoginView.as_view(template_name="accounts/login.html"), name="login"),
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
-    path("dashboard/", views.dashboard_redirect, name="dashboard"),
-    path("resident/", views.resident_dashboard, name="resident_dashboard"),
-    path("manager/", views.manager_dashboard, name="manager_dashboard"),
-    path("profile/", views.profile_view, name="profile"),
-    path("profile/edit/", views.profile_edit, name="profile_edit"),
+
+    path(
+        "login/",
+        auth_views.LoginView.as_view(
+            template_name="accounts/login.html"
+        ),
+        name="login"
+    ),
+
+    path(
+        "logout/",
+        auth_views.LogoutView.as_view(),
+        name="logout"
+    ),
+
+    path(
+        "dashboard/",
+        views.dashboard_redirect,
+        name="dashboard"
+    ),
+
+    path(
+        "resident/",
+        views.resident_dashboard,
+        name="resident_dashboard"
+    ),
+
+    path(
+        "resident/report/",
+        views.submit_water_report,
+        name="submit_water_report"
+    ),
+
+    path(
+        "manager/",
+        views.manager_dashboard,
+        name="manager_dashboard"
+    ),
+
+    path(
+        "profile/",
+        views.profile_view,
+        name="profile"
+    ),
+
+    path(
+        "profile/edit/",
+        views.profile_edit,
+        name="profile_edit"
+    ),
 ]
