@@ -142,7 +142,8 @@
     </article>
 
 
-    <!-- MY REPORTS CARD -->
+    
+    <!-- My Reports Card -->
     <article class="dashboard-card">
 
         <div class="card-top">
@@ -153,17 +154,23 @@
         <h3>My Reports</h3>
 
         <p>
-            You have submitted
-            <strong>{{ my_reports_count }}</strong>
-            water report{{ my_reports_count|pluralize }} so far.
+            View all the water status reports you have submitted
+            and review your previous reporting activity.
         </p>
 
-        <div class="coming-soon">
-            <span></span>
-            Personal report history below
+        <div class="report-count">
+            <strong>{{ my_reports_count }}</strong>
+            <span>Total Reports Submitted</span>
         </div>
 
+        <a class="primary-button card-button"
+        href="{% url 'resident_report_history' %}">
+            View Report History
+            <span>→</span>
+        </a>
+
     </article>
+
 
 </div>
 
