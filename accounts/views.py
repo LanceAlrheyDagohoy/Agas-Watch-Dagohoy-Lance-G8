@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -16,7 +17,7 @@ from .forms import (
     WaterReportForm,
 )
 from .models import User
-from monitoring.models import WaterReport
+from monitoring.models import WaterReport, Barangay, Zone
 
 
 def register_view(request):
@@ -283,6 +284,117 @@ def delete_water_report(request, report_id):
     )
 
     return redirect("resident_report_history")
+
+
+# =========================================
+# COMMUNITY REPORTS WITH BARANGAY AND ZONE FILTERS
+# =========================================
+
+@resident_required
+def community_reports(request):
+
+    # Get all Barangays
+    barangays = Barangay.objects.order_by("name")
+
+    selected_barangay_id = request.GET.get(
+        "barangay", ""
+    ).strip()
+
+    selected_zone_id = request.GET.get(
+        "zone", ""
+    ).strip()
+
+    selected_barangay = None
+    selected_zone = None
+
+    # Validate selected Barangay
+    if selected_barangay_id:
+        try:
+            selected_barangay = Barangay.objects.filter(
+                pk=int(selected_barangay_id)
+            ).first()
+        except (ValueError, TypeError):
+            selected_barangay = None
+
+        if not selected_barangay:
+            selected_barangay_id = ""
+            messages.warning(
+                request,
+                "The selected Barangay is invalid."
+            )
+
+    # Get Zones belonging to selected Barangay
+    if selected_barangay:
+        zones = Zone.objects.filter(
+            barangay=selected_barangay,
+            is_active=True
+        ).order_by("zone_name")
+    else:
+        zones = Zone.objects.none()
+
+    # Validate selected Zone
+    if selected_zone_id:
+        try:
+            selected_zone = Zone.objects.filter(
+                pk=int(selected_zone_id),
+                barangay=selected_barangay,
+                is_active=True
+            ).first() if selected_barangay else None
+
+        except (ValueError, TypeError):
+            selected_zone = None
+
+        if not selected_zone:
+            selected_zone_id = ""
+            messages.warning(
+                request,
+                "Please select a valid Zone belonging to your chosen Barangay."
+            )
+
+    # =========================================
+    # GET COMMUNITY WATER REPORTS
+    # =========================================
+
+    reports = WaterReport.objects.select_related(
+        "user",
+        "zone",
+        "zone__barangay"
+    ).order_by("-reported_at")
+
+    if selected_barangay:
+        reports = reports.filter(
+            zone__barangay=selected_barangay
+        )
+
+    if selected_zone:
+        reports = reports.filter(
+            zone=selected_zone
+        )
+
+    # =========================================
+    # PAGINATION
+    # =========================================
+
+    paginator = Paginator(reports, 20)
+
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
+    return render(
+        request,
+        "accounts/community_reports.html",
+        {
+            "barangays": barangays,
+            "zones": zones,
+            "selected_barangay": selected_barangay,
+            "selected_zone": selected_zone,
+            "selected_barangay_id": selected_barangay_id,
+            "selected_zone_id": selected_zone_id,
+            "reports": page_obj,
+            "page_obj": page_obj,
+            "total_reports": paginator.count,
+        }
+    )
 
 
 @zone_manager_required
