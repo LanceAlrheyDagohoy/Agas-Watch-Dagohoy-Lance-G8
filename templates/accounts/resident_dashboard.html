@@ -287,7 +287,15 @@
                 </p>
             </div>
 
-            <span class="report-count">Latest 5</span>
+            <div class="community-reports-link">
+
+                <span class="report-count">Latest 5</span>
+
+                <a href="{% url 'community_reports' %}" class="text-link">
+                    View All Community Reports →
+                </a>
+
+            </div>
         </div>
 
         {% if recent_reports %}

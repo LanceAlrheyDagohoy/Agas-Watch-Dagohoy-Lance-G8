@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Community Reports | Agas-Watch{% endblock %}
+
+{% block content %}
+
+<div class="community-reports-page">
+
+    <!-- PAGE HEADER -->
+    <section class="community-reports-header">
+
+        <a href="{% url 'resident_dashboard' %}" class="text-link back-dashboard-link">
+            ← Back to Dashboard
+        </a>
+
+        <div class="community-header-content">
+            <span class="eyebrow">COMMUNITY WATER MONITORING</span>
+
+            <h1>Recent Community Reports</h1>
+
+            <p class="muted">
+                View water supply reports submitted by residents
+                across the Barangays of Talisay City, Cebu.
+            </p>
+        </div>
+
+    </section>
+
+
+    <!-- FILTER SECTION -->
+    <section class="community-filter-card">
+
+        <div class="community-filter-heading">
+            <div>
+                <span class="eyebrow">REPORT FILTERS</span>
+                <h2>Find Water Reports</h2>
+                <p class="muted">
+                    Select a Barangay and Zone to narrow down the reports.
+                </p>
+            </div>
+        </div>
+
+        <form method="GET" class="community-filter-form">
+
+            <div class="form-group">
+
+                <label for="filter_barangay">Barangay</label>
+
+                <select name="barangay" id="filter_barangay">
+                    <option value="">All Barangays</option>
+
+                    {% for barangay in barangays %}
+                        <option
+                            value="{{ barangay.id }}"
+                            {% if selected_barangay_id == barangay.id|stringformat:"s" %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ barangay.name }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="filter_zone">Zone</label>
+
+                <select name="zone" id="filter_zone"
+                    {% if not selected_barangay %}disabled{% endif %}>
+
+                    <option value="">All Zones</option>
+
+                    {% for zone in zones %}
+                        <option
+                            value="{{ zone.id }}"
+                            {% if selected_zone_id == zone.id|stringformat:"s" %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ zone.zone_name }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+
+            <div class="community-filter-actions">
+
+                <button type="submit" class="primary-button">
+                    Apply Filters
+                    <span>→</span>
+                </button>
+
+                <a href="{% url 'community_reports' %}"
+                   class="secondary-button">
+                    Clear Filters
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <!-- REPORT RESULTS -->
+    <section class="community-results-panel">
+
+        <div class="community-results-header">
+
+            <div>
+                <span class="eyebrow">COMMUNITY ACTIVITY</span>
+                <h2>Water Supply Reports</h2>
+
+                <p class="muted">
+                    {% if selected_zone %}
+                        Showing reports from
+                        {{ selected_zone.barangay.name }},
+                        {{ selected_zone.zone_name }}.
+                    {% elif selected_barangay %}
+                        Showing reports from
+                        {{ selected_barangay.name }}.
+                    {% else %}
+                        Showing reports from all Barangays and Zones.
+                    {% endif %}
+                </p>
+            </div>
+
+            <span class="report-count">
+                {{ total_reports }} Reports
+            </span>
+
+        </div>
+
+
+        {% if reports %}
+
+            <div class="community-report-list">
+
+                {% for report in reports %}
+
+                    <article class="community-report-item">
+
+                        <div class="report-status-indicator
+                            {% if report.status == 'STRONG' %}
+                                indicator-strong
+                            {% elif report.status == 'WEAK' %}
+                                indicator-weak
+                            {% elif report.status == 'NO_WATER' %}
+                                indicator-none
+                            {% endif %}">
+                        </div>
+
+
+                        <div class="community-report-content">
+
+                            <div class="community-report-top">
+
+                                <div>
+                                    <strong>
+                                        {{ report.user.full_name }}
+                                    </strong>
+
+                                    <p class="community-report-location">
+                                        📍 {{ report.zone.barangay.name }},
+                                        {{ report.zone.zone_name }}
+                                    </p>
+                                </div>
+
+
+                                {% if report.status == "STRONG" %}
+                                    <span class="water-status-badge water-strong">
+                                        Strong
+                                    </span>
+
+                                {% elif report.status == "WEAK" %}
+                                    <span class="water-status-badge water-weak">
+                                        Weak
+                                    </span>
+
+                                {% elif report.status == "NO_WATER" %}
+                                    <span class="water-status-badge water-none">
+                                        No Water
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+
+                            {% if report.remarks %}
+                                <p class="community-report-remarks">
+                                    {{ report.remarks }}
+                                </p>
+                            {% else %}
+                                <p class="community-report-remarks muted">
+                                    No additional remarks were provided.
+                                </p>
+                            {% endif %}
+
+
+                            <span class="community-report-time">
+                                Submitted on
+                                {{ report.reported_at|date:"M d, Y - g:i A" }}
+                            </span>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- PAGINATION -->
+            {% if page_obj.has_other_pages %}
+
+                <div class="community-pagination">
+
+                    {% if page_obj.has_previous %}
+                        <a href="?barangay={{ selected_barangay_id|urlencode }}&zone={{ selected_zone_id|urlencode }}&page={{ page_obj.previous_page_number }}">
+                            ← Previous
+                        </a>
+                    {% else %}
+                        <span class="pagination-disabled">
+                            ← Previous
+                        </span>
+                    {% endif %}
+
+
+                    <span class="pagination-info">
+                        Page {{ page_obj.number }}
+                        of {{ page_obj.paginator.num_pages }}
+                    </span>
+
+
+                    {% if page_obj.has_next %}
+                        <a href="?barangay={{ selected_barangay_id|urlencode }}&zone={{ selected_zone_id|urlencode }}&page={{ page_obj.next_page_number }}">
+                            Next →
+                        </a>
+                    {% else %}
+                        <span class="pagination-disabled">
+                            Next →
+                        </span>
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
+
+
+        {% else %}
+
+            <div class="empty-reports community-empty-state">
+
+                <span>📋</span>
+
+                <h3>No Community Reports Found</h3>
+
+                <p>
+                    There are currently no water reports matching
+                    your selected filters.
+                </p>
+
+                {% if selected_barangay or selected_zone %}
+                    <a href="{% url 'community_reports' %}"
+                       class="secondary-button">
+                        Clear Filters
+                    </a>
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+
+<!-- BARANGAY AND ZONE FILTER SCRIPT -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const barangaySelect = document.getElementById("filter_barangay");
+    const zoneSelect = document.getElementById("filter_zone");
+
+    if (!barangaySelect || !zoneSelect) {
+        return;
+    }
+
+    barangaySelect.addEventListener("change", function () {
+
+        // A new Barangay requires choosing a new Zone.
+        zoneSelect.value = "";
+
+        // Disable Zone selection when All Barangays is selected.
+        zoneSelect.disabled = !barangaySelect.value;
+
+    });
+
+});
+</script>
+
+{% endblock %}
