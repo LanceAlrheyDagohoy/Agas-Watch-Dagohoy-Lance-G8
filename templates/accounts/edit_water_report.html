@@ -1,0 +1,124 @@
+
+{% extends "base.html" %}
+
+{% block title %}Edit Water Report | Agas-Watch{% endblock %}
+
+{% block content %}
+
+<div class="report-page">
+
+    <!-- PAGE HEADER -->
+    <a href="{% url 'resident_report_history' %}" class="back-link">
+        ← Back to Report History
+    </a>
+
+    <section class="report-heading">
+        <span class="eyebrow">RESIDENT PORTAL</span>
+        <h1>Edit Water Report</h1>
+        <p>
+            Update the water supply status you previously submitted.
+            Your changes will be reflected in the community reports.
+        </p>
+    </section>
+
+
+    <!-- REPORT LOCATION -->
+    <section class="report-location-card">
+
+        <div class="report-location-icon">📍</div>
+
+        <div class="report-location-content">
+            <span class="card-label">REPORT LOCATION</span>
+
+            <h3>{{ report.zone.barangay.name }}</h3>
+
+            <p>{{ report.zone.zone_name }}</p>
+        </div>
+
+        <span class="location-verified">● Verified Location</span>
+
+    </section>
+
+
+    <!-- EDIT FORM -->
+    <section class="report-form-card">
+
+        <div class="form-heading">
+
+            <div class="form-heading-icon">✏️</div>
+
+            <div>
+                <h2>Update Report Details</h2>
+                <p>
+                    Select the correct water supply condition.
+                </p>
+            </div>
+
+        </div>
+
+
+        <form method="POST" class="edit-report-form">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <!-- WATER STATUS -->
+            <div class="form-group edit-status-group">
+
+                <label>
+                    {{ form.status.label }}
+                </label>
+
+                <p class="field-description">
+                    Choose the current water supply condition.
+                </p>
+
+                <div class="edit-status-options">
+                    {{ form.status }}
+                </div>
+
+                {{ form.status.errors }}
+
+            </div>
+
+
+            <!-- REMARKS -->
+            <div class="form-group remarks-group">
+
+                <label for="{{ form.remarks.id_for_label }}">
+                    {{ form.remarks.label }}
+                </label>
+
+                <p class="field-description">
+                    Update or add additional information about your report.
+                </p>
+
+                {{ form.remarks }}
+
+                {{ form.remarks.errors }}
+
+            </div>
+
+
+            <!-- FORM ACTIONS -->
+            <div class="form-actions">
+                <a href="{% url 'resident_report_history' %}"
+                class="secondary-button edit-cancel-button">
+                    Cancel
+                </a>
+
+                <button type="submit"
+                        class="primary-button edit-save-button">
+                    <span>Save Changes</span>
+                    <span>✓</span>
+                </button>
+            </div>
+
+        </form>
+
+    </section>
+
+</div>
+
+{% endblock %}

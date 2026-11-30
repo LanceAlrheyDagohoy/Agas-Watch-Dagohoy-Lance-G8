@@ -38,7 +38,7 @@
         <span class="eyebrow">REPORT ACTIVITY</span>
         <h2>Submitted Reports</h2>
         <p class="muted">
-            A complete record of your submitted water status reports.
+            Your water status reports submitted within the last 24 hours.
         </p>
     </div>
 
@@ -54,9 +54,9 @@
     <div class="history-summary-icon">📋</div>
 
     <div>
-        <span class="history-summary-label">TOTAL REPORTS SUBMITTED</span>
+        <span class="history-summary-label">REPORTS IN THE LAST 24 HOURS</span>
         <h2>{{ total_reports }}</h2>
-        <p>Your total contributions to community water monitoring.</p>
+        <p>Your recent contributions to community water monitoring.</p>
     </div>
 
 </section>
@@ -155,6 +155,30 @@
 
                     </div>
 
+
+                    
+                        <!-- REPORT EDIT AND DELETE ACTIONS -->
+
+                        <div class="report-actions">
+                            <a href="{% url 'edit_water_report' report.id %}"
+                            class="report-action-button edit-report-button">
+                                <span class="action-icon">✏️</span>
+                                <span>Edit Report</span>
+                            </a>
+
+                            <form method="POST"
+                                action="{% url 'delete_water_report' report.id %}"
+                                onsubmit="return confirm('Are you sure you want to delete this water report? This action cannot be undone.');">
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="report-action-button delete-report-button">
+                                    <span class="action-icon">🗑️</span>
+                                    <span>Delete Report</span>
+                                </button>
+                            </form>
+                        </div>
+
                 </article>
 
             {% endfor %}
@@ -170,7 +194,8 @@
             <h3>No Reports Yet</h3>
 
             <p>
-                You haven't submitted any water status reports.
+                You haven't submitted any water status reports
+                within the last 24 hours.
                 Once you submit a report, it will appear here.
             </p>
 

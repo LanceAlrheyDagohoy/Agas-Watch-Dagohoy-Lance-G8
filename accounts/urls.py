@@ -41,6 +41,18 @@ urlpatterns = [
     ),
 
     path(
+    "resident/report/<int:report_id>/edit/",
+    views.edit_water_report,
+    name="edit_water_report"
+    ),
+
+    path(
+        "resident/report/<int:report_id>/delete/",
+        views.delete_water_report,
+        name="delete_water_report"
+    ),
+
+    path(
         "resident/report-history/",
         views.resident_report_history,
         name="resident_report_history"

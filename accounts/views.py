@@ -1,8 +1,12 @@
 
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from .decorators import resident_required, zone_manager_required
 from .forms import (
@@ -81,14 +85,36 @@ def resident_dashboard(request):
 
     selected_zone = request.user.selected_zone
 
-    if selected_zone:
+    # =========================================
+    # ZONE TRACKER
+    # Latest report within the last 24 hours
+    # determines the current Zone status.
+    # =========================================
+
+    zone_tracker_report = None
+
+    if selected_zone and selected_zone.is_active:
+        twenty_four_hours_ago = timezone.now() - timedelta(hours=24)
+
+        zone_tracker_report = WaterReport.objects.filter(
+            zone=selected_zone,
+            reported_at__gte=twenty_four_hours_ago
+        ).select_related(
+            "user"
+        ).order_by(
+            "-reported_at"
+        ).first()
+
+        # Recent reports displayed on the dashboard
         zone_reports = WaterReport.objects.filter(
             zone=selected_zone
         ).select_related(
             "user",
             "zone",
             "zone__barangay"
-        ).order_by("-reported_at")
+        ).order_by(
+            "-reported_at"
+        )
 
         recent_reports = zone_reports[:5]
         latest_water_report = zone_reports.first()
@@ -97,12 +123,18 @@ def resident_dashboard(request):
         recent_reports = WaterReport.objects.none()
         latest_water_report = None
 
+    # =========================================
+    # RESIDENT'S OWN REPORTS
+    # =========================================
+
     my_reports = WaterReport.objects.filter(
         user=request.user
     ).select_related(
         "zone",
         "zone__barangay"
-    ).order_by("-reported_at")[:5]
+    ).order_by(
+        "-reported_at"
+    )[:5]
 
     my_reports_count = WaterReport.objects.filter(
         user=request.user
@@ -116,6 +148,7 @@ def resident_dashboard(request):
             "selected_zone": selected_zone,
             "recent_reports": recent_reports,
             "latest_water_report": latest_water_report,
+            "zone_tracker_report": zone_tracker_report,
             "my_reports": my_reports,
             "my_reports_count": my_reports_count,
         }
@@ -171,8 +204,11 @@ def submit_water_report(request):
 
 @resident_required
 def resident_report_history(request):
+    twenty_four_hours_ago = timezone.now() - timedelta(hours=24)
+
     reports = WaterReport.objects.filter(
-        user=request.user
+        user=request.user,
+        reported_at__gte=twenty_four_hours_ago
     ).select_related(
         "zone",
         "zone__barangay"
@@ -186,6 +222,67 @@ def resident_report_history(request):
             "total_reports": reports.count(),
         }
     )
+
+
+@resident_required
+def edit_water_report(request, report_id):
+    report = get_object_or_404(
+        WaterReport,
+        id=report_id,
+        user=request.user
+    )
+
+    if request.method == "POST":
+        form = WaterReportForm(
+            request.POST,
+            instance=report
+        )
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(
+                request,
+                "Your water report was updated successfully."
+            )
+
+            return redirect("resident_report_history")
+
+        messages.error(
+            request,
+            "Please correct the errors in your water report."
+        )
+
+    else:
+        form = WaterReportForm(instance=report)
+
+    return render(
+        request,
+        "accounts/edit_water_report.html",
+        {
+            "form": form,
+            "report": report,
+        }
+    )
+
+
+@resident_required
+@require_POST
+def delete_water_report(request, report_id):
+    report = get_object_or_404(
+        WaterReport,
+        id=report_id,
+        user=request.user
+    )
+
+    report.delete()
+
+    messages.success(
+        request,
+        "Your water report was deleted successfully."
+    )
+
+    return redirect("resident_report_history")
 
 
 @zone_manager_required
