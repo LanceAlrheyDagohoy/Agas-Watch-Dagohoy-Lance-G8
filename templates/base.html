@@ -1,35 +1,114 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Agas-Watch{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#0d5554">
+
+    <title>{% block title %}Agas-Watch{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
+
 <body>
+
 <header class="topbar">
-  <a class="brand" href="{% url 'dashboard' %}">💧 Agas-Watch</a>
-  <nav>
-    {% if user.is_authenticated %}
-      <a href="{% url 'dashboard' %}">Dashboard</a>
-      <a href="{% url 'profile' %}">My Profile</a>
-      {% if user.is_staff %}<a href="/admin/">Admin</a>{% endif %}
-      <form class="inline-form" method="post" action="{% url 'logout' %}">
-        {% csrf_token %}<button class="nav-button" type="submit">Log out</button>
-      </form>
-    {% else %}
-      <a href="{% url 'login' %}">Login</a>
-      <a href="{% url 'register' %}">Register</a>
-    {% endif %}
-  </nav>
+    <div class="topbar-inner">
+
+        <a class="brand" href="{% url 'dashboard' %}">
+            <span class="brand-icon">💧</span>
+            <span>Agas<span class="brand-accent">-Watch</span></span>
+        </a>
+
+        <nav class="main-nav">
+
+            {% if user.is_authenticated %}
+
+                <a class="nav-link" href="{% url 'dashboard' %}">
+                    Dashboard
+                </a>
+
+                <a class="nav-link" href="{% url 'profile' %}">
+                    My Profile
+                </a>
+
+                {% if user.is_staff %}
+                    <a class="nav-link" href="/admin/">
+                        Administration
+                    </a>
+                {% endif %}
+
+                <form class="inline-form" method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button class="logout-button" type="submit">
+                        Log out
+                    </button>
+                </form>
+
+            {% else %}
+
+                <a class="nav-link" href="{% url 'login' %}">
+                    Login
+                </a>
+
+                <a class="nav-register" href="{% url 'register' %}">
+                    Create Account
+                </a>
+
+            {% endif %}
+
+        </nav>
+
+    </div>
 </header>
+
 <main class="container">
-  {% if messages %}
-    {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
-  {% endif %}
-  {% block content %}{% endblock %}
+
+    {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    <span class="message-icon">
+                        {% if message.tags == "success" %}
+                            ✓
+                        {% elif message.tags == "error" %}
+                            !
+                        {% elif message.tags == "warning" %}
+                            ⚠
+                        {% else %}
+                            i
+                        {% endif %}
+                    </span>
+
+                    <span>{{ message }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
 </main>
-<footer>Agas-Watch · Community-reported water conditions</footer>
+
+<footer class="site-footer">
+    <div class="footer-inner">
+        <div class="footer-brand">
+            <span>💧 Agas-Watch</span>
+            <p>Community-reported water conditions.</p>
+        </div>
+
+        <p class="footer-copy">
+            © {% now "Y" %} Agas-Watch. Community water monitoring.
+        </p>
+    </div>
+</footer>
+
 </body>
 </html>

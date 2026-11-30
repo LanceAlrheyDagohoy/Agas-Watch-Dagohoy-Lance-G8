@@ -1,0 +1,235 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Report History | Agas-Watch{% endblock %}
+
+{% block content %}
+
+<section class="history-welcome">
+
+    <div class="history-welcome-content">
+        <span class="eyebrow">RESIDENT PORTAL</span>
+
+        <h1>My Report History</h1>
+
+        <p>
+            Review all the water status reports you have submitted
+            to your community.
+        </p>
+
+        <div class="welcome-location">
+            <span class="location-icon">📋</span>
+            <span>Your personal water reporting activity</span>
+        </div>
+    </div>
+
+    <div class="welcome-illustration">
+        <div class="water-circle">📊</div>
+        <span class="water-decoration water-decoration-one"></span>
+        <span class="water-decoration water-decoration-two"></span>
+    </div>
+
+</section>
+
+
+<section class="section-heading history-heading">
+
+    <div>
+        <span class="eyebrow">REPORT ACTIVITY</span>
+        <h2>Submitted Reports</h2>
+        <p class="muted">
+            Your water status reports submitted within the last 24 hours.
+        </p>
+    </div>
+
+    <a class="secondary-button" href="{% url 'resident_dashboard' %}">
+        ← Back to Dashboard
+    </a>
+
+</section>
+
+
+<section class="history-summary">
+
+    <div class="history-summary-icon">📋</div>
+
+    <div>
+        <span class="history-summary-label">REPORTS IN THE LAST 24 HOURS</span>
+        <h2>{{ total_reports }}</h2>
+        <p>Your recent contributions to community water monitoring.</p>
+    </div>
+
+</section>
+
+
+<section class="report-history-container">
+
+    {% if reports %}
+
+        <div class="report-history-list">
+
+            {% for report in reports %}
+
+                <article class="history-report-card">
+
+                    <div class="history-report-top">
+
+                        <div class="history-report-status">
+
+                            {% if report.status == "STRONG" %}
+                                <span class="report-status-badge history-strong">
+                                    <span class="status-dot"></span>
+                                    Strong
+                                </span>
+
+                            {% elif report.status == "WEAK" %}
+                                <span class="report-status-badge history-weak">
+                                    <span class="status-dot"></span>
+                                    Weak
+                                </span>
+
+                            {% elif report.status == "NO_WATER" %}
+                                <span class="report-status-badge history-no-water">
+                                    <span class="status-dot"></span>
+                                    No Water
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                        <span class="history-report-number">
+                            Report #{{ forloop.counter }}
+                        </span>
+
+                    </div>
+
+
+                    <div class="history-report-location">
+
+                        <div class="history-detail-icon">📍</div>
+
+                        <div>
+                            <span class="history-detail-label">LOCATION</span>
+
+                            <strong>
+                                {{ report.zone.barangay.name }},
+                                {{ report.zone.zone_name }}
+                            </strong>
+                        </div>
+
+                    </div>
+
+
+                    <div class="history-report-date">
+
+                        <div class="history-detail-icon">🕒</div>
+
+                        <div>
+                            <span class="history-detail-label">DATE SUBMITTED</span>
+
+                            <strong>
+                                {{ report.reported_at|date:"F d, Y" }}
+                            </strong>
+
+                            <span class="history-report-time">
+                                {{ report.reported_at|date:"g:i A" }}
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="history-report-remarks">
+
+                        <span class="history-detail-label">
+                            ADDITIONAL REMARKS
+                        </span>
+
+                        {% if report.remarks %}
+                            <p>{{ report.remarks|linebreaksbr }}</p>
+                        {% else %}
+                            <p class="no-remarks">
+                                No additional remarks provided.
+                            </p>
+                        {% endif %}
+
+                    </div>
+
+
+                    
+                        <!-- REPORT EDIT AND DELETE ACTIONS -->
+
+                        <div class="report-actions">
+                            <a href="{% url 'edit_water_report' report.id %}"
+                            class="report-action-button edit-report-button">
+                                <span class="action-icon">✏️</span>
+                                <span>Edit Report</span>
+                            </a>
+
+                            <form method="POST"
+                                action="{% url 'delete_water_report' report.id %}"
+                                onsubmit="return confirm('Are you sure you want to delete this water report? This action cannot be undone.');">
+                                {% csrf_token %}
+
+                                <button type="submit"
+                                        class="report-action-button delete-report-button">
+                                    <span class="action-icon">🗑️</span>
+                                    <span>Delete Report</span>
+                                </button>
+                            </form>
+                        </div>
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="history-empty-state">
+
+            <div class="empty-state-icon">📋</div>
+
+            <h3>No Reports Yet</h3>
+
+            <p>
+                You haven't submitted any water status reports
+                within the last 24 hours.
+                Once you submit a report, it will appear here.
+            </p>
+
+            {% if user.selected_zone and user.selected_zone.is_active %}
+
+                <a class="primary-button"
+                   href="{% url 'submit_water_report' %}">
+                    Submit Your First Report
+                    <span>→</span>
+                </a>
+
+            {% else %}
+
+                <a class="primary-button"
+                   href="{% url 'resident_dashboard' %}">
+                    Set Your Location
+                    <span>→</span>
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+</section>
+
+
+<div class="dashboard-bottom-link">
+    <span>Want to submit another water status report?</span>
+
+    <a class="text-link" href="{% url 'submit_water_report' %}">
+        Submit Water Report →
+    </a>
+</div>
+
+{% endblock %}
