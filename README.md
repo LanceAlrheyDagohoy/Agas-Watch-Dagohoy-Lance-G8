@@ -1,93 +1,207 @@
-# Agas-Watch (Django) - Account Feature
+# Agas-Watch
+### A Crowdsourced Water Supply and Schedule Monitor
 
-A Django full-stack starter for the Agas-Watch project. The frontend uses Django templates and the database is PostgreSQL.
+Agas-Watch is a web-based application designed to help residents of Talisay City, Cebu, monitor and report their local water supply conditions. It allows residents to submit water status reports and view community-submitted reports based on their Barangay and Zone.
 
-## Included
-- Resident registration (public registration always creates a Resident)
-- Login and logout
-- Resident and Zone Manager dashboards
-- Role-based dashboard access protection
-- Users can view and edit only their own profile
-- PostgreSQL configuration through `.env`
-- Django admin for creating/managing Zone Manager accounts
+The system aims to help households stay informed about water availability and plan their daily activities despite unpredictable water supply schedules.
 
-## Requirements
-- Python 3.10+
-- PostgreSQL
+## Project Information
+
+| Details | Description |
+|---|---|
+| Project Name | Agas-Watch |
+| Project Type | Web-Based Application |
+| Backend | Python Django |
+| Frontend | Django Templates, HTML, CSS |
+| Database | Supabase PostgreSQL |
+| Coverage Area | Talisay City, Cebu, Philippines |
+| Development Status | Ongoing |
+
+## Core Features
+
+### 1. Account Management
+- User registration and login.
+- User authentication and logout.
+- Role-based access for Residents, Zone Managers, and Administrators.
+- User profile viewing and editing.
+
+### 2. Agas Reporter
+- Submit water supply reports.
+- Select from three water conditions: Strong, Weak, and No Water.
+- Select a Barangay and Zone.
+- Add optional remarks to reports.
+- Automatically record the report submission date and time.
+
+### 3. Report History
+- View previously submitted reports.
+- Display reports within the preceding 24 hours.
+- Edit and delete reports submitted by the logged-in resident.
+
+### 4. Zone Tracker
+- Display the latest qualifying community-reported water status for a Zone.
+- Show Strong, Weak, No Water, or Unknown / No Recent Reports.
+- Use the latest report submitted within the preceding 24 hours.
+- Display the report timestamp.
+
+### 5. Community Reports
+- View water reports submitted by other residents.
+- Filter reports by Barangay and Zone.
+- Browse reports through pagination.
+- View report details, including status, remarks, reporter, and timestamp.
+
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| Django | Backend web framework |
+| Django Templates | Frontend rendering |
+| HTML5 | Page structure |
+| CSS3 | User interface styling |
+| Supabase PostgreSQL | Database management |
+| Git and GitHub | Version control and collaboration |
+
+## Database Models
+
+- **User** - Stores user account information, roles, and selected Zone.
+- **Barangay** - Stores Barangay information within Talisay City.
+- **Zone** - Stores Zones associated with each Barangay.
+- **WaterReport** - Stores resident-submitted water supply reports.
+
+The current geographical dataset contains 22 Barangays and 66 sample Zones. The sample Zone names should not be treated as verified official subdivisions.
+
+## Project Setup
+
+### Prerequisites
+
+Make sure the following are installed:
+
+- Python
 - Git
+- Visual Studio Code or another code editor
+- Access to the Agas-Watch Supabase PostgreSQL database
 
-## Windows setup
-1. Open this folder in VS Code.
-2. Open Terminal > New Terminal.
-3. Create and activate a virtual environment:
-
-   ```powershell
-   py -m venv venv
-   .\venv\Scripts\Activate.ps1
-   ```
-
-   If PowerShell blocks activation, use Command Prompt:
-
-   ```cmd
-   venv\Scripts\activate
-   ```
-
-4. Install dependencies:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-5. Create a PostgreSQL database named `agas_watch` using pgAdmin or psql.
-6. Copy `.env.example` to `.env` and enter your PostgreSQL password and a new secret key.
-7. Run migrations:
-
-   ```bash
-   python manage.py makemigrations accounts
-   python manage.py migrate
-   ```
-
-8. Create the first administrator:
-
-   ```bash
-   python manage.py createsuperuser
-   ```
-
-9. Start the development server:
-
-   ```bash
-   python manage.py runserver
-   ```
-
-10. Open http://127.0.0.1:8000/
-
-## Create a Zone Manager
-1. Sign in at http://127.0.0.1:8000/admin/ using the superuser account.
-2. Open **Users** and select the account you want to promote.
-3. Change **Role** to `Zone Manager`, then save.
-4. That user can now access the Zone Manager dashboard after logging in.
-
-The public registration form deliberately creates Resident accounts only. Do not let public visitors choose an administrative role.
-
-## GitHub
-Create a **Public** repository named using your instructor's format, for example:
-`Agas-Watch-Dagohoy-LanceAlrhey-G08`
-
-Then, from this project folder:
+### 1. Clone the Repository
 
 ```bash
-git init
-git add .
-git commit -m "Initial Django project setup"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-git push -u origin main
+git clone https://github.com/LanceAlrheyDagohoy/Agas-Watch-Dagohoy-Lance-G8.git
 ```
 
-Never commit `.env`. Check `git status` before pushing.
+Navigate into the project directory:
 
-## Important
-- `AUTH_USER_MODEL` is configured before the first migration. Do not change the custom user model after creating production data.
-- The starter uses Django's password hashing and session authentication.
-- The Account Feature does not yet implement barangays, zones, water reports, alerts, or maps. Those belong to later project phases.
-- This is a development setup. Before deployment, set `DEBUG=False`, configure secure production secrets and HTTPS, and use a production-ready server.
+```bash
+cd Agas-Watch-Dagohoy-Lance-G8
+```
+
+### 2. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+Activate it on Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 3. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configure Environment Variables
+
+Create a `.env` file in the project root directory.
+
+Use `.env.example` as your reference and provide the required database credentials and configuration values.
+
+**Important:** Use your own authorized Supabase database credentials. Never upload your actual `.env` file or expose passwords and secret keys on GitHub.
+
+### 5. Apply Database Migrations
+
+```bash
+python manage.py migrate
+```
+
+### 6. Create an Administrator Account
+
+```bash
+python manage.py createsuperuser
+```
+
+Follow the prompts to create the account.
+
+### 7. Run the Development Server
+
+```bash
+python manage.py runserver
+```
+
+Open the application in your browser:
+
+```text
+http://127.0.0.1:8000/
+```
+
+## Git Branching Workflow
+
+The project follows a feature-based Git workflow.
+
+| Branch | Purpose |
+|---|---|
+| `main` | Stable and released version |
+| `develop` | Integration branch for completed features |
+| `feature/<feature-name>` | Development branch for individual features |
+
+### Development Workflow
+
+1. Create a feature branch from `develop`.
+2. Implement and test the feature.
+3. Commit and push the changes.
+4. Create a Pull Request into `develop`.
+5. Merge the Pull Request after reviewing and testing.
+6. When the project increment is ready, create a Pull Request from `develop` into `main`.
+
+## Repository Structure
+
+```text
+Agas-Watch-Dagohoy-Lance-G8/
+│
+├── accounts/
+├── monitoring/
+├── templates/
+│   └── accounts/
+├── static/
+│   └── css/
+├── docs/
+├── manage.py
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+## Project Documentation
+
+Project reports and supporting documentation are stored in the `docs/` directory.
+
+## Security Notes
+
+- Keep `.env` out of version control.
+- Do not upload database passwords or secret keys.
+- Keep `venv/` and `__pycache__/` out of the repository.
+- Use `.env.example` to document required environment variables without exposing their actual values.
+
+## Developer
+
+**Dagohoy, Lance Alrhey P.**
+
+BS Information Technology
+
+Section: G8
+
+## Repository
+
+[Agas-Watch GitHub Repository](https://github.com/LanceAlrheyDagohoy/Agas-Watch-Dagohoy-Lance-G8)
