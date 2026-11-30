@@ -142,8 +142,7 @@
     </article>
 
 
-    
-    <!-- My Reports Card -->
+    <!-- MY REPORTS CARD -->
     <article class="dashboard-card">
 
         <div class="card-top">
@@ -164,19 +163,18 @@
         </div>
 
         <a class="primary-button card-button"
-        href="{% url 'resident_report_history' %}">
+           href="{% url 'resident_report_history' %}">
             View Report History
             <span>→</span>
         </a>
 
     </article>
 
-
 </div>
 
 
 <!-- =========================================
-     PHASE 6: LATEST WATER STATUS
+     ZONE TRACKER
 ========================================= -->
 
 <section class="section-heading reports-heading">
@@ -184,7 +182,8 @@
         <span class="eyebrow">COMMUNITY WATER MONITORING</span>
         <h2>Water Supply Updates</h2>
         <p class="muted">
-            View the latest water supply reports from your selected Zone.
+            Monitor the latest community-reported water status
+            in your selected Zone.
         </p>
     </div>
 </section>
@@ -192,33 +191,33 @@
 
 {% if selected_zone %}
 
-    <!-- LATEST WATER STATUS CARD -->
+    <!-- ZONE TRACKER CARD -->
     <section class="latest-water-card">
 
         <div class="latest-water-header">
             <div>
-                <span class="eyebrow">LATEST ZONE UPDATE</span>
+                <span class="eyebrow">ZONE TRACKER</span>
                 <h3>Current Reported Water Status</h3>
             </div>
 
             <span class="latest-water-icon">💧</span>
         </div>
 
-        {% if latest_water_report %}
+        {% if zone_tracker_report and selected_zone.is_active %}
 
             <div class="latest-water-content">
 
-                {% if latest_water_report.status == "STRONG" %}
+                {% if zone_tracker_report.status == "STRONG" %}
                     <span class="water-status-badge water-strong">
                         Strong Water Supply
                     </span>
 
-                {% elif latest_water_report.status == "WEAK" %}
+                {% elif zone_tracker_report.status == "WEAK" %}
                     <span class="water-status-badge water-weak">
                         Weak Water Supply
                     </span>
 
-                {% elif latest_water_report.status == "NO_WATER" %}
+                {% elif zone_tracker_report.status == "NO_WATER" %}
                     <span class="water-status-badge water-none">
                         No Water Supply
                     </span>
@@ -229,9 +228,9 @@
                     {{ selected_zone.zone_name }}
                 </p>
 
-                {% if latest_water_report.remarks %}
+                {% if zone_tracker_report.remarks %}
                     <p class="latest-water-remarks">
-                        "{{ latest_water_report.remarks }}"
+                        "{{ zone_tracker_report.remarks }}"
                     </p>
                 {% else %}
                     <p class="latest-water-remarks muted">
@@ -240,13 +239,19 @@
                 {% endif %}
 
                 <div class="report-meta">
-                    Reported by
+                    Latest report submitted by
                     <strong>
-                        {{ latest_water_report.user.full_name }}
+                        {{ zone_tracker_report.user.full_name }}
                     </strong>
                     <span>•</span>
-                    {{ latest_water_report.reported_at|date:"M d, Y - g:i A" }}
+                    {{ zone_tracker_report.reported_at|date:"M d, Y - g:i A" }}
                 </div>
+
+                <p class="muted">
+                    This status is based on the latest community-submitted
+                    report within the last 24 hours. It is not an official
+                    water meter or sensor reading.
+                </p>
 
             </div>
 
@@ -254,10 +259,11 @@
 
             <div class="empty-reports">
                 <span>💧</span>
-                <h4>No Water Reports Yet</h4>
+                <h4>Unknown / No Recent Reports</h4>
                 <p>
-                    There are currently no submitted water reports
-                    for your selected Zone.
+                    There are no qualifying water reports for this Zone
+                    within the last 24 hours. The current water supply
+                    status cannot be determined.
                 </p>
             </div>
 
