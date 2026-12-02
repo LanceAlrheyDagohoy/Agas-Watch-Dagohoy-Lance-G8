@@ -4,10 +4,12 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 
 from .decorators import resident_required, zone_manager_required
 from .forms import (
@@ -20,6 +22,11 @@ from .models import User
 from monitoring.models import WaterReport, Barangay, Zone
 
 
+# =========================================
+# REGISTRATION
+# =========================================
+
+@require_http_methods(["GET", "POST"])
 def register_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
@@ -28,7 +35,9 @@ def register_view(request):
         form = RegistrationForm(request.POST)
 
         if form.is_valid():
-            user = form.save()
+            with transaction.atomic():
+                user = form.save()
+
             login(request, user)
 
             messages.success(
@@ -50,16 +59,40 @@ def register_view(request):
     )
 
 
+# =========================================
+# DASHBOARD REDIRECTION
+# =========================================
+
 @login_required
 def dashboard_redirect(request):
+
     if request.user.role == User.Role.ZONE_MANAGER:
         return redirect("manager_dashboard")
 
-    return redirect("resident_dashboard")
+    elif request.user.role == User.Role.RESIDENT:
+        return redirect("resident_dashboard")
+
+    elif request.user.role == User.Role.ADMIN:
+        if request.user.is_staff:
+            return redirect("admin:index")
+
+        raise PermissionDenied(
+            "You do not have permission to access the administration page."
+        )
+
+    raise PermissionDenied(
+        "Your account does not have a valid assigned role."
+    )
 
 
+# =========================================
+# RESIDENT DASHBOARD
+# =========================================
+
+@require_http_methods(["GET", "POST"])
 @resident_required
 def resident_dashboard(request):
+
     if request.method == "POST":
         form = ZoneSelectionForm(
             request.POST,
@@ -156,8 +189,14 @@ def resident_dashboard(request):
     )
 
 
+# =========================================
+# SUBMIT WATER REPORT
+# =========================================
+
+@require_http_methods(["GET", "POST"])
 @resident_required
 def submit_water_report(request):
+
     selected_zone = request.user.selected_zone
 
     if not selected_zone or not selected_zone.is_active:
@@ -171,12 +210,15 @@ def submit_water_report(request):
         form = WaterReportForm(request.POST)
 
         if form.is_valid():
-            report = form.save(commit=False)
+            with transaction.atomic():
+                report = form.save(commit=False)
 
-            report.user = request.user
-            report.zone = selected_zone
+                # Assign the authenticated user and selected zone
+                # through the server, not through submitted form data.
+                report.user = request.user
+                report.zone = selected_zone
 
-            report.save()
+                report.save()
 
             messages.success(
                 request,
@@ -203,8 +245,13 @@ def submit_water_report(request):
     )
 
 
+# =========================================
+# RESIDENT REPORT HISTORY
+# =========================================
+
 @resident_required
 def resident_report_history(request):
+
     twenty_four_hours_ago = timezone.now() - timedelta(hours=24)
 
     reports = WaterReport.objects.filter(
@@ -225,9 +272,16 @@ def resident_report_history(request):
     )
 
 
+# =========================================
+# EDIT WATER REPORT
+# =========================================
+
+@require_http_methods(["GET", "POST"])
 @resident_required
 def edit_water_report(request, report_id):
-    report = get_object_or_404(
+
+    # Only retrieve a report owned by the logged-in resident.
+    get_report = get_object_or_404(
         WaterReport,
         id=report_id,
         user=request.user
@@ -236,11 +290,12 @@ def edit_water_report(request, report_id):
     if request.method == "POST":
         form = WaterReportForm(
             request.POST,
-            instance=report
+            instance=get_report
         )
 
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
 
             messages.success(
                 request,
@@ -255,21 +310,27 @@ def edit_water_report(request, report_id):
         )
 
     else:
-        form = WaterReportForm(instance=report)
+        form = WaterReportForm(instance=get_report)
 
     return render(
         request,
         "accounts/edit_water_report.html",
         {
             "form": form,
-            "report": report,
+            "report": get_report,
         }
     )
 
 
+# =========================================
+# DELETE WATER REPORT
+# =========================================
+
 @resident_required
 @require_POST
 def delete_water_report(request, report_id):
+
+    # Residents can only delete their own reports.
     report = get_object_or_404(
         WaterReport,
         id=report_id,
@@ -287,7 +348,8 @@ def delete_water_report(request, report_id):
 
 
 # =========================================
-# COMMUNITY REPORTS WITH BARANGAY AND ZONE FILTERS
+# COMMUNITY REPORTS WITH BARANGAY
+# AND ZONE FILTERS
 # =========================================
 
 @resident_required
@@ -307,32 +369,44 @@ def community_reports(request):
     selected_barangay = None
     selected_zone = None
 
-    # Validate selected Barangay
+    # =========================================
+    # VALIDATE SELECTED BARANGAY
+    # =========================================
+
     if selected_barangay_id:
         try:
             selected_barangay = Barangay.objects.filter(
                 pk=int(selected_barangay_id)
             ).first()
+
         except (ValueError, TypeError):
             selected_barangay = None
 
         if not selected_barangay:
             selected_barangay_id = ""
+
             messages.warning(
                 request,
                 "The selected Barangay is invalid."
             )
 
-    # Get Zones belonging to selected Barangay
+    # =========================================
+    # GET ZONES BELONGING TO SELECTED BARANGAY
+    # =========================================
+
     if selected_barangay:
         zones = Zone.objects.filter(
             barangay=selected_barangay,
             is_active=True
         ).order_by("zone_name")
+
     else:
         zones = Zone.objects.none()
 
-    # Validate selected Zone
+    # =========================================
+    # VALIDATE SELECTED ZONE
+    # =========================================
+
     if selected_zone_id:
         try:
             selected_zone = Zone.objects.filter(
@@ -346,6 +420,7 @@ def community_reports(request):
 
         if not selected_zone:
             selected_zone_id = ""
+
             messages.warning(
                 request,
                 "Please select a valid Zone belonging to your chosen Barangay."
@@ -397,24 +472,40 @@ def community_reports(request):
     )
 
 
+# =========================================
+# ZONE MANAGER DASHBOARD
+# =========================================
+
 @zone_manager_required
 def manager_dashboard(request):
+
     return render(
         request,
         "accounts/manager_dashboard.html"
     )
 
 
+# =========================================
+# USER PROFILE
+# =========================================
+
 @login_required
 def profile_view(request):
+
     return render(
         request,
         "accounts/profile.html"
     )
 
 
+# =========================================
+# EDIT USER PROFILE
+# =========================================
+
+@require_http_methods(["GET", "POST"])
 @login_required
 def profile_edit(request):
+
     if request.method == "POST":
         form = ProfileForm(
             request.POST,
@@ -431,7 +522,10 @@ def profile_edit(request):
 
             return redirect("profile")
 
-        messages.error(request, "Please correct the errors below.")
+        messages.error(
+            request,
+            "Please correct the errors below."
+        )
 
     else:
         form = ProfileForm(instance=request.user)
@@ -440,4 +534,23 @@ def profile_edit(request):
         request,
         "accounts/profile_edit.html",
         {"form": form}
+    )
+
+# =========================================
+# CUSTOM ERROR PAGES
+# =========================================
+
+def custom_404(request, exception):
+    return render(
+        request,
+        "404.html",
+        status=404
+    )
+
+
+def custom_500(request):
+    return render(
+        request,
+        "500.html",
+        status=500
     )
