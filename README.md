@@ -205,3 +205,14 @@ Section: G8
 ## Repository
 
 [Agas-Watch GitHub Repository](https://github.com/LanceAlrheyDagohoy/Agas-Watch-Dagohoy-Lance-G8)
+
+## Running Automated Tests
+
+Agas-Watch includes automated Django tests for its core water reporting features.
+
+### Run the Monitoring Tests
+
+Use the following command:
+
+```powershell
+python manage.py test monitoring --settings=config.settings_test
