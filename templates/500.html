@@ -1,0 +1,20 @@
+
+{% extends "base.html" %}
+
+{% block title %}Server Error | Agas-Watch{% endblock %}
+
+{% block content %}
+<section class="auth-card">
+    <p class="eyebrow">ERROR 500</p>
+    <h1>Something Went Wrong</h1>
+
+    <p>
+        We're sorry, but the server encountered
+        an unexpected error. Please try again later.
+    </p>
+
+    <a class="primary" href="{% url 'dashboard' %}">
+        Return to Dashboard
+    </a>
+</section>
+{% endblock %}

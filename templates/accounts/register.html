@@ -1,21 +1,63 @@
+
 {% extends "base.html" %}
+
 {% block title %}Register | Agas-Watch{% endblock %}
+
 {% block content %}
+
 <section class="auth-card">
-  <p class="eyebrow">CREATE AN ACCOUNT</p>
-  <h1>Join Agas-Watch</h1>
-  <p class="muted">Create an account to view and share community water updates.</p>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-      {{ field }}
-      {% if field.help_text %}<small class="help">{{ field.help_text|safe }}</small>{% endif %}
-      {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
-    {% endfor %}
-    {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <button class="primary" type="submit">Create Account</button>
-  </form>
-  <p class="muted center">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+
+    <p class="eyebrow">CREATE AN ACCOUNT</p>
+
+    <h1>Join Agas-Watch</h1>
+
+    <p class="muted">
+        Create an account to view and share community water updates.
+    </p>
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {% for field in form %}
+
+            <label for="{{ field.id_for_label }}">
+                {{ field.label }}
+            </label>
+
+            {{ field }}
+
+            {% if field.help_text %}
+                <small class="help">
+                    {{ field.help_text }}
+                </small>
+            {% endif %}
+
+            {% for error in field.errors %}
+                <small class="error">
+                    {{ error }}
+                </small>
+            {% endfor %}
+
+        {% endfor %}
+
+        {% for error in form.non_field_errors %}
+            <p class="error">
+                {{ error }}
+            </p>
+        {% endfor %}
+
+        <button class="primary" type="submit">
+            Create Account
+        </button>
+
+    </form>
+
+    <p class="muted center">
+        Already registered?
+        <a href="{% url 'login' %}">Log in</a>
+    </p>
+
 </section>
+
 {% endblock %}
