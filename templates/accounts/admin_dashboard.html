@@ -1,0 +1,383 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | Agas-Watch{% endblock %}
+
+{% block content %}
+
+<style>
+    .admin-report-row {
+        padding: 18px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .admin-report-row:last-child {
+        border-bottom: none;
+    }
+
+    .admin-report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .admin-report-details {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .admin-report-details h3 {
+        margin: 0 0 6px;
+        text-align: left;
+    }
+
+    .admin-report-details p {
+        margin: 4px 0;
+        text-align: left;
+    }
+
+    .admin-report-status {
+        flex-shrink: 0;
+        text-align: center;
+    }
+
+    .admin-report-remarks {
+        margin: 12px 0 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 600px) {
+        .admin-report-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .admin-report-status {
+            align-self: flex-start;
+        }
+    }
+</style>
+
+<section class="welcome-section manager-welcome">
+    <div class="welcome-content">
+        <span class="eyebrow">SYSTEM ADMINISTRATION</span>
+
+        <h1>Admin Dashboard</h1>
+
+        <p>
+            Welcome, {{ user.full_name|default:user.username }}.
+            Manage the Agas-Watch platform and monitor
+            community water reports across Talisay City.
+        </p>
+
+        <div class="welcome-location">
+            <span class="location-icon">🛡️</span>
+            <span>System Administrator</span>
+        </div>
+    </div>
+
+    <div class="welcome-illustration">
+        <div class="water-circle">⚙️</div>
+        <span class="water-decoration water-decoration-one"></span>
+        <span class="water-decoration water-decoration-two"></span>
+    </div>
+</section>
+
+<!-- USER STATISTICS -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">ACCOUNT OVERVIEW</span>
+        <h2>User Management Statistics</h2>
+        <p class="muted">
+            Overview of registered accounts and system users.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-grid">
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-teal">👥</div>
+            <span class="card-label">TOTAL USERS</span>
+        </div>
+        <h3>{{ user_stats.total_users|default:0 }}</h3>
+        <p>All registered accounts in the system.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-blue">🏠</div>
+            <span class="card-label">RESIDENTS</span>
+        </div>
+        <h3>{{ user_stats.total_residents|default:0 }}</h3>
+        <p>Registered community residents.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-purple">🛡️</div>
+            <span class="card-label">ZONE MANAGERS</span>
+        </div>
+        <h3>{{ user_stats.total_zone_managers|default:0 }}</h3>
+        <p>Accounts assigned to manage Zones.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-teal">⚙️</div>
+            <span class="card-label">ADMINISTRATORS</span>
+        </div>
+        <h3>{{ user_stats.total_admins|default:0 }}</h3>
+        <p>Registered administrator accounts.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-blue">✓</div>
+            <span class="card-label">ACTIVE USERS</span>
+        </div>
+        <h3>{{ user_stats.active_users|default:0 }}</h3>
+        <p>Accounts currently marked as active.</p>
+    </article>
+
+</div>
+
+<!-- LOCATION STATISTICS -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">GEOGRAPHICAL COVERAGE</span>
+        <h2>Barangay and Zone Overview</h2>
+        <p class="muted">
+            Overview of the locations covered by Agas-Watch.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-grid">
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-teal">🏘️</div>
+            <span class="card-label">BARANGAYS</span>
+        </div>
+        <h3>{{ location_stats.total_barangays|default:0 }}</h3>
+        <p>Total Barangays registered in the system.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-blue">📍</div>
+            <span class="card-label">TOTAL ZONES</span>
+        </div>
+        <h3>{{ location_stats.total_zones|default:0 }}</h3>
+        <p>All registered community Zones.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-teal">✓</div>
+            <span class="card-label">ACTIVE ZONES</span>
+        </div>
+        <h3>{{ location_stats.active_zones|default:0 }}</h3>
+        <p>Zones currently available for monitoring.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-purple">⏸️</div>
+            <span class="card-label">INACTIVE ZONES</span>
+        </div>
+        <h3>{{ location_stats.inactive_zones|default:0 }}</h3>
+        <p>Zones currently unavailable for monitoring.</p>
+    </article>
+
+</div>
+
+<!-- WATER REPORT STATISTICS -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">COMMUNITY REPORTING</span>
+        <h2>Water Report Statistics</h2>
+        <p class="muted">
+            All-time water status reports submitted by residents
+            across all monitored Zones.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-grid">
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-teal">📊</div>
+            <span class="card-label">TOTAL REPORTS</span>
+        </div>
+        <h3>{{ report_stats.total_reports|default:0 }}</h3>
+        <p>Total community water reports submitted.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-teal">💧</div>
+            <span class="card-label">STRONG SUPPLY</span>
+        </div>
+        <h3>{{ report_stats.strong_reports|default:0 }}</h3>
+        <p>Reports indicating strong water flow.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-blue">🚿</div>
+            <span class="card-label">WEAK SUPPLY</span>
+        </div>
+        <h3>{{ report_stats.weak_reports|default:0 }}</h3>
+        <p>Reports indicating weak water flow.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-purple">⚠️</div>
+            <span class="card-label">NO WATER</span>
+        </div>
+        <h3>{{ report_stats.no_water_reports|default:0 }}</h3>
+        <p>Reports indicating no available water.</p>
+    </article>
+
+</div>
+
+<!-- ADMINISTRATION SHORTCUT -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">SYSTEM CONTROL</span>
+        <h2>Administration Panel</h2>
+        <p class="muted">
+            Access the Django Administration Panel
+            to manage system records and accounts.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-card">
+
+    <div class="card-top">
+        <div class="card-icon icon-blue">⚙️</div>
+        <span class="card-label">DJANGO ADMINISTRATION</span>
+    </div>
+
+    <h3>Manage Agas-Watch</h3>
+
+    <p>
+        Manage user accounts, assign Zone Managers,
+        update Barangays and Zones, and review
+        system records through the administration panel.
+    </p>
+
+    <a href="{% url 'admin:index' %}" class="primary-button">
+        Open Administration Panel →
+    </a>
+
+</div>
+
+<!-- RECENT COMMUNITY REPORTS -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">SYSTEM-WIDE ACTIVITY</span>
+        <h2>Recent Community Reports</h2>
+        <p class="muted">
+            The latest 10 water reports submitted across all Zones.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-card">
+
+    {% if recent_reports %}
+
+        {% for report in recent_reports %}
+
+            <div class="admin-report-row">
+
+                <div class="admin-report-header">
+
+                    <div class="admin-report-details">
+                        <h3>
+                            {{ report.user.full_name|default:report.user.username }}
+                        </h3>
+
+                        <p class="muted">
+                            {{ report.zone.barangay.name }}
+                            | {{ report.zone.zone_name }}
+                        </p>
+
+                        <p class="muted">
+                            {{ report.reported_at|date:"M d, Y - h:i A" }}
+                        </p>
+                    </div>
+
+                    <div class="admin-report-status">
+                        {% if report.status == "STRONG" %}
+                            <span class="status-badge status-strong">
+                                Strong
+                            </span>
+                        {% elif report.status == "WEAK" %}
+                            <span class="status-badge status-weak">
+                                Weak
+                            </span>
+                        {% elif report.status == "NO_WATER" %}
+                            <span class="status-badge status-no-water">
+                                No Water
+                            </span>
+                        {% endif %}
+                    </div>
+
+                </div>
+
+                {% if report.remarks %}
+                    <p class="admin-report-remarks">
+                        {{ report.remarks }}
+                    </p>
+                {% else %}
+                    <p class="admin-report-remarks muted">
+                        No additional remarks.
+                    </p>
+                {% endif %}
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-state">
+            <h3>No Community Reports Yet</h3>
+            <p>
+                No water status reports have been submitted
+                by residents.
+            </p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+<!-- ADMIN DASHBOARD DISCLAIMER -->
+
+<div class="dashboard-card">
+    <p class="muted">
+        Agas-Watch statistics are based on information
+        stored in the system. Water status reports are
+        submitted by residents and do not represent
+        official measurements or announcements from
+        the water service provider.
+    </p>
+</div>
+
+{% endblock %}
