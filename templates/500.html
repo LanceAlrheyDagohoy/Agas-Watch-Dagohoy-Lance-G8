@@ -4,17 +4,35 @@
 {% block title %}Server Error | Agas-Watch{% endblock %}
 
 {% block content %}
-<section class="auth-card">
-    <p class="eyebrow">ERROR 500</p>
-    <h1>Something Went Wrong</h1>
 
-    <p>
-        We're sorry, but the server encountered
-        an unexpected error. Please try again later.
-    </p>
+<div class="container">
 
-    <a class="primary" href="{% url 'dashboard' %}">
-        Return to Dashboard
-    </a>
-</section>
+    <section class="auth-card" style="text-align: center; margin: 60px auto; max-width: 560px;">
+
+        <div style="font-size: 64px; margin-bottom: 15px;">
+            💧
+        </div>
+
+        <p class="eyebrow">ERROR 500</p>
+
+        <h1>Something Went Wrong</h1>
+
+        <p style="margin: 16px 0; color: var(--muted);">
+            We're sorry, but the server encountered an unexpected
+            error while processing your request.
+        </p>
+
+        <p style="font-size: 14px; color: var(--muted); margin-bottom: 25px;">
+            Please try again later. Your account and submitted
+            community water reports remain important to us.
+        </p>
+
+        <a class="primary-button" href="{% url 'dashboard' %}">
+            Return to Dashboard →
+        </a>
+
+    </section>
+
+</div>
+
 {% endblock %}

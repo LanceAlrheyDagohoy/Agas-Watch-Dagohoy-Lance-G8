@@ -170,7 +170,159 @@
 
     </article>
 
+
+    <!-- WATER STATUS MAP CARD -->
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-blue">🗺️</div>
+            <span class="card-label">CITY-WIDE MONITORING</span>
+        </div>
+
+        <h3>Water Status Map</h3>
+
+        <p>
+            Explore the water supply conditions across active
+            Barangays and Zones in Talisay City.
+        </p>
+
+        <div class="location-details">
+            <div>
+                <span>Coverage</span>
+                <strong>Talisay City, Cebu</strong>
+            </div>
+
+            <div>
+                <span>Map Information</span>
+                <strong>Community Reports</strong>
+            </div>
+        </div>
+
+        <a class="primary-button card-button"
+           href="{% url 'water_status_map' %}">
+            View Water Status Map
+            <span>→</span>
+        </a>
+
+    </article>
+
 </div>
+
+
+<!-- =========================================
+     COMMUNITY CONTRIBUTION STATISTICS
+========================================= -->
+
+<section class="section-heading reports-heading">
+    <div>
+        <span class="eyebrow">COMMUNITY CONTRIBUTIONS</span>
+        <h2>Community Reporting Statistics</h2>
+        <p class="muted">
+            An overview of water reports contributed by residents
+            across Talisay City.
+        </p>
+    </div>
+</section>
+
+
+<div class="dashboard-grid community-statistics-grid">
+
+    <!-- TOTAL REPORTS -->
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-blue">📊</div>
+            <span class="card-label">ALL CONTRIBUTIONS</span>
+        </div>
+
+        <h3>Total Community Reports</h3>
+
+        <div class="report-count">
+            <strong>{{ community_stats.total_reports|default:0 }}</strong>
+            <span>Reports submitted by residents</span>
+        </div>
+
+    </article>
+
+
+    <!-- STRONG WATER REPORTS -->
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-teal">💧</div>
+            <span class="card-label">STRONG SUPPLY</span>
+        </div>
+
+        <h3>Strong Water Reports</h3>
+
+        <div class="report-count">
+            <strong>{{ community_stats.strong_reports|default:0 }}</strong>
+            <span>Reports indicating strong water supply</span>
+        </div>
+
+    </article>
+
+
+    <!-- WEAK WATER REPORTS -->
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-purple">〰️</div>
+            <span class="card-label">WEAK SUPPLY</span>
+        </div>
+
+        <h3>Weak Water Reports</h3>
+
+        <div class="report-count">
+            <strong>{{ community_stats.weak_reports|default:0 }}</strong>
+            <span>Reports indicating weak water supply</span>
+        </div>
+
+    </article>
+
+
+    <!-- NO WATER REPORTS -->
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-blue">⚠️</div>
+            <span class="card-label">NO WATER SUPPLY</span>
+        </div>
+
+        <h3>No Water Reports</h3>
+
+        <div class="report-count">
+            <strong>{{ community_stats.no_water_reports|default:0 }}</strong>
+            <span>Reports indicating no water supply</span>
+        </div>
+
+    </article>
+
+
+    <!-- ACTIVE ZONES -->
+    <article class="dashboard-card">
+
+        <div class="card-top">
+            <div class="card-icon icon-teal">📍</div>
+            <span class="card-label">MONITORING COVERAGE</span>
+        </div>
+
+        <h3>Active Zones</h3>
+
+        <div class="report-count">
+            <strong>{{ community_stats.active_zones|default:0 }}</strong>
+            <span>Zones currently being monitored</span>
+        </div>
+
+    </article>
+
+</div>
+
+<p class="muted">
+    These statistics represent all-time community contributions.
+    They are based on submitted reports and do not represent
+    official water provider measurements.
+</p>
 
 
 <!-- =========================================
@@ -268,6 +420,118 @@
             </div>
 
         {% endif %}
+
+    </section>
+
+
+    <!-- =========================================
+         COMMUNITY ALERTS
+    ========================================= -->
+
+    <section class="reports-panel community-alerts-panel">
+
+        <div class="reports-panel-header">
+            <div>
+                <span class="eyebrow">COMMUNITY ALERT SYSTEM</span>
+                <h3>Community Water Alerts</h3>
+                <p class="muted">
+                    Important water supply warnings based on
+                    recent community reports in your Zone.
+                </p>
+            </div>
+
+            <span class="report-count">
+                {% if community_alerts %}
+                    {{ community_alerts|length }} Active
+                {% else %}
+                    No Active Alerts
+                {% endif %}
+            </span>
+        </div>
+
+        {% if community_alerts %}
+
+            <div class="reports-list">
+
+                {% for alert in community_alerts %}
+
+                    <article class="report-item community-alert-item">
+
+                        <div class="report-status-indicator indicator-none">
+                        </div>
+
+                        <div class="report-item-content">
+
+                            <div class="report-item-top">
+                                <strong>
+                                    ⚠️ No Water Alert
+                                </strong>
+
+                                <span class="water-status-badge water-none">
+                                    Active Alert
+                                </span>
+                            </div>
+
+                            <p class="report-remarks">
+                                Multiple residents have reported
+                                no water supply in this Zone.
+                            </p>
+
+                            <div class="location-details">
+                                <div>
+                                    <span>Barangay</span>
+                                    <strong>
+                                        {{ alert.zone__barangay__name }}
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <span>Zone</span>
+                                    <strong>
+                                        {{ alert.zone__zone_name }}
+                                    </strong>
+                                </div>
+
+                                <div>
+                                    <span>No Water Reports</span>
+                                    <strong>
+                                        {{ alert.report_count }}
+                                    </strong>
+                                </div>
+                            </div>
+
+                            <span class="report-time">
+                                Triggered by at least 3 No Water reports
+                                within the last rolling hour.
+                            </span>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="empty-reports">
+                <span>✅</span>
+                <h4>No Active Community Alerts</h4>
+                <p>
+                    There are currently fewer than 3 No Water reports
+                    in your selected Zone within the last rolling hour.
+                    No community water alert has been triggered.
+                </p>
+            </div>
+
+        {% endif %}
+
+        <p class="muted">
+            Community alerts are automatically calculated from
+            resident-submitted reports. They are not official
+            announcements from the water provider.
+        </p>
 
     </section>
 

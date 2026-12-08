@@ -6,7 +6,6 @@
 {% block content %}
 
 <section class="welcome-section manager-welcome">
-
     <div class="welcome-content">
         <span class="eyebrow">AUTHORIZED PERSONNEL</span>
 
@@ -14,12 +13,19 @@
 
         <p>
             Welcome, {{ user.full_name }}.
-            Manage your community monitoring activities through Agas-Watch.
+            Monitor water conditions and community reports
+            for your assigned Zone.
         </p>
 
         <div class="welcome-location">
             <span class="location-icon">🛡️</span>
-            <span>Zone Manager Account</span>
+            <span>
+                {% if has_active_zone %}
+                    {{ assigned_zone.barangay.name }} | {{ assigned_zone.zone_name }}
+                {% else %}
+                    No Active Zone Assigned
+                {% endif %}
+            </span>
         </div>
     </div>
 
@@ -28,89 +34,348 @@
         <span class="water-decoration water-decoration-one"></span>
         <span class="water-decoration water-decoration-two"></span>
     </div>
-
 </section>
 
 
+{% if not has_active_zone %}
+
 <section class="section-heading">
     <div>
-        <span class="eyebrow">MANAGEMENT OVERVIEW</span>
-        <h2>Management Tools</h2>
+        <span class="eyebrow">ZONE ASSIGNMENT</span>
+        <h2>No Active Zone Assigned</h2>
         <p class="muted">
-            Access the available administrative tools.
+            Your account does not currently have an active Zone assigned.
+            Please contact your system administrator to assign your Zone.
         </p>
     </div>
 </section>
 
+{% else %}
+
+<!-- ===================================== -->
+<!-- ASSIGNED ZONE INFORMATION -->
+<!-- ===================================== -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">YOUR ASSIGNED LOCATION</span>
+        <h2>Zone Overview</h2>
+        <p class="muted">
+            Monitoring information for your assigned community.
+        </p>
+    </div>
+</section>
 
 <div class="dashboard-grid">
 
     <article class="dashboard-card">
-
         <div class="card-top">
             <div class="card-icon icon-teal">🏘️</div>
-            <span class="card-label">LOCATION DATA</span>
+            <span class="card-label">BARANGAY</span>
         </div>
 
-        <h3>Barangay Management</h3>
+        <h3>{{ assigned_zone.barangay.name }}</h3>
 
         <p>
-            Barangay records and location information will be
-            managed through a future management feature.
+            {{ assigned_zone.barangay.municipality }},
+            {{ assigned_zone.barangay.province }}
         </p>
-
-        <div class="coming-soon">
-            <span></span>
-            Coming in a later phase
-        </div>
-
     </article>
 
-
     <article class="dashboard-card">
-
         <div class="card-top">
             <div class="card-icon icon-blue">📍</div>
-            <span class="card-label">ZONE DATA</span>
+            <span class="card-label">ASSIGNED ZONE</span>
         </div>
 
-        <h3>Zone Management</h3>
+        <h3>{{ assigned_zone.zone_name }}</h3>
 
         <p>
-            Maintain community Zones and their active status
-            as the system's management features are developed.
+            {{ assigned_zone.description|default:"No additional zone description." }}
         </p>
-
-        <div class="coming-soon">
-            <span></span>
-            Coming in a later phase
-        </div>
-
     </article>
 
-
     <article class="dashboard-card">
-
         <div class="card-top">
-            <div class="card-icon icon-purple">👥</div>
-            <span class="card-label">USER ADMINISTRATION</span>
+            <div class="card-icon icon-purple">📊</div>
+            <span class="card-label">ZONE REPORTS</span>
         </div>
 
-        <h3>Account Administration</h3>
+        <h3>{{ zone_stats.total_reports|default:0 }}</h3>
 
         <p>
-            Access Django Admin to manage authorized accounts
-            and other administrative records.
+            Total community reports submitted for this Zone.
         </p>
-
-        <a class="primary-button card-button"
-           href="/admin/">
-            Open Django Admin
-            <span>→</span>
-        </a>
-
     </article>
 
 </div>
+
+
+<!-- ===================================== -->
+<!-- CURRENT WATER STATUS -->
+<!-- ===================================== -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">LIVE COMMUNITY MONITORING</span>
+        <h2>Current Water Status</h2>
+        <p class="muted">
+            Based on the latest community report within the last 24 hours.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-card">
+
+    {% if latest_water_report %}
+
+        {% if latest_water_report.status == "STRONG" %}
+            <div class="card-top">
+                <div class="card-icon icon-teal">💧</div>
+                <span class="card-label">WATER AVAILABLE</span>
+            </div>
+            <h3>Strong Water Supply</h3>
+            <p>
+                The latest community report indicates strong water flow.
+            </p>
+
+        {% elif latest_water_report.status == "WEAK" %}
+            <div class="card-top">
+                <div class="card-icon icon-blue">🚿</div>
+                <span class="card-label">LIMITED WATER SUPPLY</span>
+            </div>
+            <h3>Weak Water Supply</h3>
+            <p>
+                The latest community report indicates weak water flow.
+            </p>
+
+        {% elif latest_water_report.status == "NO_WATER" %}
+            <div class="card-top">
+                <div class="card-icon icon-purple">⚠️</div>
+                <span class="card-label">WATER INTERRUPTION</span>
+            </div>
+            <h3>No Water Reported</h3>
+            <p>
+                The latest community report indicates no available water.
+            </p>
+        {% endif %}
+
+        <p class="muted">
+            Last reported:
+            {{ latest_water_report.reported_at|date:"M d, Y - h:i A" }}
+        </p>
+
+    {% else %}
+
+        <div class="card-top">
+            <div class="card-icon icon-blue">❔</div>
+            <span class="card-label">NO RECENT DATA</span>
+        </div>
+
+        <h3>Unknown Water Status</h3>
+
+        <p>
+            No community water reports have been submitted
+            for this Zone within the last 24 hours.
+        </p>
+
+    {% endif %}
+
+    <p class="muted">
+        This status is based on resident-submitted reports
+        and is not an official water provider announcement.
+    </p>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- ZONE REPORTING STATISTICS -->
+<!-- ===================================== -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">REPORTING SUMMARY</span>
+        <h2>Zone Monitoring Statistics</h2>
+        <p class="muted">
+            All-time report totals for your assigned Zone.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-grid">
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-teal">💧</div>
+            <span class="card-label">STRONG SUPPLY</span>
+        </div>
+        <h3>{{ zone_stats.strong_reports|default:0 }}</h3>
+        <p>Reports indicating strong water flow.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-blue">🚿</div>
+            <span class="card-label">WEAK SUPPLY</span>
+        </div>
+        <h3>{{ zone_stats.weak_reports|default:0 }}</h3>
+        <p>Reports indicating weak water flow.</p>
+    </article>
+
+    <article class="dashboard-card">
+        <div class="card-top">
+            <div class="card-icon icon-purple">⚠️</div>
+            <span class="card-label">NO WATER</span>
+        </div>
+        <h3>{{ zone_stats.no_water_reports|default:0 }}</h3>
+        <p>Reports indicating no available water.</p>
+    </article>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- COMMUNITY ALERTS -->
+<!-- ===================================== -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">COMMUNITY NOTIFICATIONS</span>
+        <h2>Community Alerts</h2>
+        <p class="muted">
+            Automatic alerts based on reports submitted by residents.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-card">
+
+    {% if community_alerts %}
+
+        {% for alert in community_alerts %}
+
+            <div class="card-top">
+                <div class="card-icon icon-purple">⚠️</div>
+                <span class="card-label">ACTIVE WATER INTERRUPTION ALERT</span>
+            </div>
+
+            <h3>No Water Reports Detected</h3>
+
+            <p>
+                {{ alert.report_count }} No Water reports have been
+                submitted in {{ alert.zone__zone_name }},
+                {{ alert.zone__barangay__name }}
+                within the last hour.
+            </p>
+
+            {% if not forloop.last %}
+                <hr>
+            {% endif %}
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="card-top">
+            <div class="card-icon icon-teal">✓</div>
+            <span class="card-label">NO ACTIVE ALERTS</span>
+        </div>
+
+        <h3>No Community Alerts</h3>
+
+        <p>
+            There are currently no Zones meeting the
+            community alert threshold.
+        </p>
+
+    {% endif %}
+
+    <p class="muted">
+        An alert is generated when at least three No Water reports
+        are submitted within one Zone during a rolling one-hour period.
+        These are community-generated alerts, not official announcements.
+    </p>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- RECENT COMMUNITY REPORTS -->
+<!-- ===================================== -->
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">COMMUNITY ACTIVITY</span>
+        <h2>Recent Community Reports</h2>
+        <p class="muted">
+            The latest 10 reports submitted within the last 24 hours.
+        </p>
+    </div>
+</section>
+
+<div class="dashboard-card">
+
+    {% if recent_reports %}
+
+        {% for report in recent_reports %}
+
+            <div class="report-item">
+
+                <div class="card-top">
+                    <div>
+                        <h3>
+                            {{ report.user.full_name|default:report.user.username }}
+                        </h3>
+
+                        <p class="muted">
+                            {{ report.reported_at|date:"M d, Y - h:i A" }}
+                        </p>
+                    </div>
+
+                    {% if report.status == "STRONG" %}
+                        <span class="status-badge status-strong">
+                            Strong
+                        </span>
+                    {% elif report.status == "WEAK" %}
+                        <span class="status-badge status-weak">
+                            Weak
+                        </span>
+                    {% elif report.status == "NO_WATER" %}
+                        <span class="status-badge status-no-water">
+                            No Water
+                        </span>
+                    {% endif %}
+                </div>
+
+                {% if report.remarks %}
+                    <p>{{ report.remarks }}</p>
+                {% else %}
+                    <p class="muted">No additional remarks.</p>
+                {% endif %}
+
+            </div>
+
+            {% if not forloop.last %}
+                <hr>
+            {% endif %}
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty-state">
+            <h3>No Recent Reports</h3>
+            <p>
+                No residents have submitted water status reports
+                for this Zone within the last 24 hours.
+            </p>
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
 
 {% endblock %}

@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import OuterRef, Subquery, Count, Q
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
@@ -20,6 +21,7 @@ from .forms import (
 )
 from .models import User
 from monitoring.models import WaterReport, Barangay, Zone
+from monitoring.services import get_active_community_alerts
 
 
 # =========================================
@@ -74,10 +76,10 @@ def dashboard_redirect(request):
 
     elif request.user.role == User.Role.ADMIN:
         if request.user.is_staff:
-            return redirect("admin:index")
+            return redirect("admin_dashboard")
 
         raise PermissionDenied(
-            "You do not have permission to access the administration page."
+            "You do not have permission to access the Admin Dashboard."
         )
 
     raise PermissionDenied(
@@ -119,29 +121,59 @@ def resident_dashboard(request):
 
     selected_zone = request.user.selected_zone
 
+    twenty_four_hours_ago = timezone.now() - timedelta(hours=24)
+
     # =========================================
-    # ZONE TRACKER
-    # Latest report within the last 24 hours
-    # determines the current Zone status.
+    # COMMUNITY CONTRIBUTION STATISTICS
+    # All-time reports across Talisay City.
+    # =========================================
+
+    community_stats = WaterReport.objects.aggregate(
+        total_reports=Count("id"),
+        strong_reports=Count(
+            "id",
+            filter=Q(status=WaterReport.Status.STRONG)
+        ),
+        weak_reports=Count(
+            "id",
+            filter=Q(status=WaterReport.Status.WEAK)
+        ),
+        no_water_reports=Count(
+            "id",
+            filter=Q(status=WaterReport.Status.NO_WATER)
+        ),
+    )
+
+    community_stats["active_zones"] = Zone.objects.filter(
+        is_active=True
+    ).count()
+
+    # =========================================
+    # COMMUNITY ALERTS
+    # At least 3 No Water reports within
+    # the rolling previous hour.
+    # =========================================
+
+    community_alerts = []
+
+    if selected_zone and selected_zone.is_active:
+        community_alerts = get_active_community_alerts(
+            zone=selected_zone
+        )
+
+    # =========================================
+    # ZONE TRACKER AND RECENT REPORTS
+    # Latest 5 reports within the last 24 hours.
     # =========================================
 
     zone_tracker_report = None
+    latest_water_report = None
 
     if selected_zone and selected_zone.is_active:
-        twenty_four_hours_ago = timezone.now() - timedelta(hours=24)
 
-        zone_tracker_report = WaterReport.objects.filter(
+        zone_reports = WaterReport.objects.filter(
             zone=selected_zone,
             reported_at__gte=twenty_four_hours_ago
-        ).select_related(
-            "user"
-        ).order_by(
-            "-reported_at"
-        ).first()
-
-        # Recent reports displayed on the dashboard
-        zone_reports = WaterReport.objects.filter(
-            zone=selected_zone
         ).select_related(
             "user",
             "zone",
@@ -150,12 +182,12 @@ def resident_dashboard(request):
             "-reported_at"
         )
 
+        zone_tracker_report = zone_reports.first()
         recent_reports = zone_reports[:5]
-        latest_water_report = zone_reports.first()
+        latest_water_report = zone_tracker_report
 
     else:
         recent_reports = WaterReport.objects.none()
-        latest_water_report = None
 
     # =========================================
     # RESIDENT'S OWN REPORTS
@@ -183,8 +215,84 @@ def resident_dashboard(request):
             "recent_reports": recent_reports,
             "latest_water_report": latest_water_report,
             "zone_tracker_report": zone_tracker_report,
+            "community_alerts": community_alerts,
             "my_reports": my_reports,
             "my_reports_count": my_reports_count,
+            "community_stats": community_stats,
+        }
+    )
+
+
+# =========================================
+# WATER STATUS MAP
+# =========================================
+
+@resident_required
+def water_status_map(request):
+
+    twenty_four_hours_ago = timezone.now() - timedelta(hours=24)
+
+    latest_status_subquery = WaterReport.objects.filter(
+        zone=OuterRef("pk"),
+        reported_at__gte=twenty_four_hours_ago
+    ).order_by(
+        "-reported_at"
+    ).values("status")[:1]
+
+    latest_reported_at_subquery = WaterReport.objects.filter(
+        zone=OuterRef("pk"),
+        reported_at__gte=twenty_four_hours_ago
+    ).order_by(
+        "-reported_at"
+    ).values("reported_at")[:1]
+
+    zones = Zone.objects.filter(
+        is_active=True
+    ).select_related(
+        "barangay"
+    ).annotate(
+        latest_status=Subquery(latest_status_subquery),
+        latest_reported_at=Subquery(latest_reported_at_subquery),
+    ).order_by(
+        "barangay__name",
+        "zone_name"
+    )
+
+    zone_map_data = []
+
+    for zone in zones:
+
+        status = zone.latest_status or "UNKNOWN"
+
+        zone_map_data.append({
+            "id": zone.id,
+            "barangay": zone.barangay.name,
+            "zone_name": zone.zone_name,
+            "status": status,
+            "reported_at": (
+                zone.latest_reported_at.isoformat()
+                if zone.latest_reported_at
+                else None
+            ),
+            "latitude": (
+                float(zone.latitude)
+                if zone.latitude is not None
+                else None
+            ),
+            "longitude": (
+                float(zone.longitude)
+                if zone.longitude is not None
+                else None
+            ),
+        })
+
+    return render(
+        request,
+        "accounts/water_status_map.html",
+        {
+            "zones": zones,
+            "zone_map_data": zone_map_data,
+            "total_zones": len(zone_map_data),
         }
     )
 
@@ -212,12 +320,8 @@ def submit_water_report(request):
         if form.is_valid():
             with transaction.atomic():
                 report = form.save(commit=False)
-
-                # Assign the authenticated user and selected zone
-                # through the server, not through submitted form data.
                 report.user = request.user
                 report.zone = selected_zone
-
                 report.save()
 
             messages.success(
@@ -280,8 +384,7 @@ def resident_report_history(request):
 @resident_required
 def edit_water_report(request, report_id):
 
-    # Only retrieve a report owned by the logged-in resident.
-    get_report = get_object_or_404(
+    report = get_object_or_404(
         WaterReport,
         id=report_id,
         user=request.user
@@ -290,7 +393,7 @@ def edit_water_report(request, report_id):
     if request.method == "POST":
         form = WaterReportForm(
             request.POST,
-            instance=get_report
+            instance=report
         )
 
         if form.is_valid():
@@ -310,14 +413,14 @@ def edit_water_report(request, report_id):
         )
 
     else:
-        form = WaterReportForm(instance=get_report)
+        form = WaterReportForm(instance=report)
 
     return render(
         request,
         "accounts/edit_water_report.html",
         {
             "form": form,
-            "report": get_report,
+            "report": report,
         }
     )
 
@@ -330,7 +433,6 @@ def edit_water_report(request, report_id):
 @require_POST
 def delete_water_report(request, report_id):
 
-    # Residents can only delete their own reports.
     report = get_object_or_404(
         WaterReport,
         id=report_id,
@@ -348,14 +450,12 @@ def delete_water_report(request, report_id):
 
 
 # =========================================
-# COMMUNITY REPORTS WITH BARANGAY
-# AND ZONE FILTERS
+# COMMUNITY REPORTS
 # =========================================
 
 @resident_required
 def community_reports(request):
 
-    # Get all Barangays
     barangays = Barangay.objects.order_by("name")
 
     selected_barangay_id = request.GET.get(
@@ -368,10 +468,6 @@ def community_reports(request):
 
     selected_barangay = None
     selected_zone = None
-
-    # =========================================
-    # VALIDATE SELECTED BARANGAY
-    # =========================================
 
     if selected_barangay_id:
         try:
@@ -390,10 +486,6 @@ def community_reports(request):
                 "The selected Barangay is invalid."
             )
 
-    # =========================================
-    # GET ZONES BELONGING TO SELECTED BARANGAY
-    # =========================================
-
     if selected_barangay:
         zones = Zone.objects.filter(
             barangay=selected_barangay,
@@ -402,10 +494,6 @@ def community_reports(request):
 
     else:
         zones = Zone.objects.none()
-
-    # =========================================
-    # VALIDATE SELECTED ZONE
-    # =========================================
 
     if selected_zone_id:
         try:
@@ -426,10 +514,6 @@ def community_reports(request):
                 "Please select a valid Zone belonging to your chosen Barangay."
             )
 
-    # =========================================
-    # GET COMMUNITY WATER REPORTS
-    # =========================================
-
     reports = WaterReport.objects.select_related(
         "user",
         "zone",
@@ -445,10 +529,6 @@ def community_reports(request):
         reports = reports.filter(
             zone=selected_zone
         )
-
-    # =========================================
-    # PAGINATION
-    # =========================================
 
     paginator = Paginator(reports, 20)
 
@@ -479,9 +559,179 @@ def community_reports(request):
 @zone_manager_required
 def manager_dashboard(request):
 
+    assigned_zone = request.user.selected_zone
+
+    twenty_four_hours_ago = timezone.now() - timedelta(hours=24)
+
+    zone_stats = {
+        "total_reports": 0,
+        "strong_reports": 0,
+        "weak_reports": 0,
+        "no_water_reports": 0,
+    }
+
+    latest_water_report = None
+    recent_reports = WaterReport.objects.none()
+    community_alerts = []
+
+    has_active_zone = (
+        assigned_zone is not None
+        and assigned_zone.is_active
+    )
+
+    if has_active_zone:
+
+        zone_stats = WaterReport.objects.filter(
+            zone=assigned_zone
+        ).aggregate(
+            total_reports=Count("id"),
+            strong_reports=Count(
+                "id",
+                filter=Q(status=WaterReport.Status.STRONG)
+            ),
+            weak_reports=Count(
+                "id",
+                filter=Q(status=WaterReport.Status.WEAK)
+            ),
+            no_water_reports=Count(
+                "id",
+                filter=Q(status=WaterReport.Status.NO_WATER)
+            ),
+        )
+
+        latest_water_report = WaterReport.objects.filter(
+            zone=assigned_zone,
+            reported_at__gte=twenty_four_hours_ago
+        ).select_related(
+            "user",
+            "zone",
+            "zone__barangay"
+        ).order_by(
+            "-reported_at"
+        ).first()
+
+        recent_reports = WaterReport.objects.filter(
+            zone=assigned_zone,
+            reported_at__gte=twenty_four_hours_ago
+        ).select_related(
+            "user",
+            "zone",
+            "zone__barangay"
+        ).order_by(
+            "-reported_at"
+        )[:10]
+
+        community_alerts = get_active_community_alerts(
+            zone=assigned_zone
+        )
+
     return render(
         request,
-        "accounts/manager_dashboard.html"
+        "accounts/manager_dashboard.html",
+        {
+            "assigned_zone": assigned_zone,
+            "has_active_zone": has_active_zone,
+            "zone_stats": zone_stats,
+            "latest_water_report": latest_water_report,
+            "recent_reports": recent_reports,
+            "community_alerts": community_alerts,
+        }
+    )
+
+
+# =========================================
+# ADMIN DASHBOARD
+# =========================================
+
+@login_required
+def admin_dashboard(request):
+
+    if (
+        request.user.role != User.Role.ADMIN
+        or not request.user.is_staff
+    ):
+        raise PermissionDenied(
+            "You do not have permission to access the Admin Dashboard."
+        )
+
+    # =====================================
+    # USER STATISTICS
+    # =====================================
+
+    user_stats = {
+        "total_users": User.objects.count(),
+        "total_residents": User.objects.filter(
+            role=User.Role.RESIDENT
+        ).count(),
+        "total_zone_managers": User.objects.filter(
+            role=User.Role.ZONE_MANAGER
+        ).count(),
+        "total_admins": User.objects.filter(
+            role=User.Role.ADMIN
+        ).count(),
+        "active_users": User.objects.filter(
+            is_active=True
+        ).count(),
+    }
+
+    # =====================================
+    # LOCATION STATISTICS
+    # =====================================
+
+    location_stats = {
+        "total_barangays": Barangay.objects.count(),
+        "total_zones": Zone.objects.count(),
+        "active_zones": Zone.objects.filter(
+            is_active=True
+        ).count(),
+        "inactive_zones": Zone.objects.filter(
+            is_active=False
+        ).count(),
+    }
+
+    # =====================================
+    # WATER REPORT STATISTICS
+    # All-time reports across all Zones.
+    # =====================================
+
+    report_stats = WaterReport.objects.aggregate(
+        total_reports=Count("id"),
+        strong_reports=Count(
+            "id",
+            filter=Q(status=WaterReport.Status.STRONG)
+        ),
+        weak_reports=Count(
+            "id",
+            filter=Q(status=WaterReport.Status.WEAK)
+        ),
+        no_water_reports=Count(
+            "id",
+            filter=Q(status=WaterReport.Status.NO_WATER)
+        ),
+    )
+
+    # =====================================
+    # RECENT COMMUNITY ACTIVITY
+    # Latest 10 reports across all Zones.
+    # =====================================
+
+    recent_reports = WaterReport.objects.select_related(
+        "user",
+        "zone",
+        "zone__barangay"
+    ).order_by(
+        "-reported_at"
+    )[:10]
+
+    return render(
+        request,
+        "accounts/admin_dashboard.html",
+        {
+            "user_stats": user_stats,
+            "location_stats": location_stats,
+            "report_stats": report_stats,
+            "recent_reports": recent_reports,
+        }
     )
 
 
@@ -535,6 +785,7 @@ def profile_edit(request):
         "accounts/profile_edit.html",
         {"form": form}
     )
+
 
 # =========================================
 # CUSTOM ERROR PAGES
