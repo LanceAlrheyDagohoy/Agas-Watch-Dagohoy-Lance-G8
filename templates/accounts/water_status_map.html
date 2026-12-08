@@ -1,0 +1,312 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Water Status Map | Agas-Watch{% endblock %}
+
+{% block content %}
+
+<section class="welcome-section">
+    <div class="welcome-content">
+        <span class="eyebrow">COMMUNITY WATER MONITORING</span>
+        <h1>Water Status Map</h1>
+        <p>
+            View the latest community-reported water supply conditions
+            across active Barangays and Zones in Talisay City.
+        </p>
+
+        <div class="welcome-location">
+            <span class="location-icon">📍</span>
+            <span>{{ total_zones }} Active Zones Monitored</span>
+        </div>
+    </div>
+
+    <div class="welcome-illustration">
+        <div class="water-circle">🗺️</div>
+        <span class="water-decoration water-decoration-one"></span>
+        <span class="water-decoration water-decoration-two"></span>
+    </div>
+</section>
+
+<section class="section-heading">
+    <div>
+        <span class="eyebrow">MAP OVERVIEW</span>
+        <h2>Talisay City Water Conditions</h2>
+        <p class="muted">
+            Each colored marker represents an individual Zone.
+            Statuses are based on the latest report within 24 hours.
+        </p>
+    </div>
+</section>
+
+<section class="reports-panel">
+    <div class="reports-panel-header">
+        <div>
+            <h3>Water Status Map</h3>
+            <p class="muted">
+                Select a Zone marker to view its latest reported status.
+            </p>
+        </div>
+        <span class="report-count">Talisay City, Cebu</span>
+    </div>
+
+    <div id="water-status-map"
+         style="width: 100%; height: 480px; border-radius: 14px; overflow: hidden; z-index: 1;">
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px;">
+        <span><span style="color: #16a34a;">●</span> Strong</span>
+        <span><span style="color: #eab308;">●</span> Weak</span>
+        <span><span style="color: #dc2626;">●</span> No Water</span>
+        <span><span style="color: #64748b;">●</span> Unknown</span>
+    </div>
+
+    <p class="muted" style="margin-top: 14px;">
+        Map markers represent Zone coordinates stored in Agas-Watch.
+        The map boundary is an approximate viewing limit, not an official
+        administrative boundary.
+    </p>
+</section>
+
+<section class="reports-panel">
+    <div class="reports-panel-header">
+        <div>
+            <span class="eyebrow">ZONE DIRECTORY</span>
+            <h3>All Active Zones</h3>
+            <p class="muted">
+                Latest known water status for every active Zone.
+            </p>
+        </div>
+        <span class="report-count">{{ total_zones }} Zones</span>
+    </div>
+
+    {% if zones %}
+        <div class="reports-list">
+            {% for zone in zones %}
+                <article class="report-item">
+                    <div class="report-status-indicator
+                        {% if zone.latest_status == 'STRONG' %}
+                            indicator-strong
+                        {% elif zone.latest_status == 'WEAK' %}
+                            indicator-weak
+                        {% elif zone.latest_status == 'NO_WATER' %}
+                            indicator-none
+                        {% endif %}">
+                    </div>
+
+                    <div class="report-item-content">
+                        <div class="report-item-top">
+                            <strong>
+                                {{ zone.barangay.name }} - {{ zone.zone_name }}
+                            </strong>
+
+                            {% if zone.latest_status == "STRONG" %}
+                                <span class="water-status-badge water-strong">
+                                    Strong
+                                </span>
+                            {% elif zone.latest_status == "WEAK" %}
+                                <span class="water-status-badge water-weak">
+                                    Weak
+                                </span>
+                            {% elif zone.latest_status == "NO_WATER" %}
+                                <span class="water-status-badge water-none">
+                                    No Water
+                                </span>
+                            {% else %}
+                                <span class="water-status-badge">
+                                    Unknown
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        {% if zone.latest_reported_at %}
+                            <span class="report-time">
+                                Last reported:
+                                {{ zone.latest_reported_at|date:"M d, Y - g:i A" }}
+                            </span>
+                        {% else %}
+                            <span class="report-time">
+                                No qualifying reports within the last 24 hours.
+                            </span>
+                        {% endif %}
+
+                        {% if zone.latitude is None or zone.longitude is None %}
+                            <span class="report-time">
+                                Map coordinates are not available for this Zone.
+                            </span>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-reports">
+            <span>📍</span>
+            <h4>No Active Zones Found</h4>
+            <p>There are currently no active Zones available to display.</p>
+        </div>
+    {% endif %}
+</section>
+
+<div class="dashboard-bottom-link">
+    <a class="text-link" href="{% url 'resident_dashboard' %}">
+        ← Back to Resident Dashboard
+    </a>
+</div>
+
+{{ zone_map_data|json_script:"zone-map-data" }}
+
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const mapElement = document.getElementById("water-status-map");
+
+    if (!mapElement || typeof L === "undefined") {
+        return;
+    }
+
+    const zones = JSON.parse(
+        document.getElementById("zone-map-data").textContent
+    );
+
+    // Approximate Talisay City map viewing boundaries.
+    const talisayBounds = L.latLngBounds(
+        [10.234583, 123.774453],
+        [10.340134, 123.867111]
+    );
+
+    // Initialize the map centered on Talisay City.
+    const map = L.map("water-status-map", {
+        minZoom: 12,
+        maxZoom: 19,
+        maxBounds: talisayBounds,
+        maxBoundsViscosity: 1.0
+    });
+
+    // Keep the map focused on Talisay City.
+    map.fitBounds(talisayBounds);
+
+    // OpenStreetMap tile layer.
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        referrerPolicy: "strict-origin-when-cross-origin",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Water status colors.
+    const statusColors = {
+        "STRONG": "#16a34a",
+        "WEAK": "#eab308",
+        "NO_WATER": "#dc2626",
+        "UNKNOWN": "#64748b"
+    };
+
+    // Water status descriptions.
+    const statusLabels = {
+        "STRONG": "Strong Water Supply",
+        "WEAK": "Weak Water Supply",
+        "NO_WATER": "No Water Supply",
+        "UNKNOWN": "Unknown / No Recent Reports"
+    };
+
+    let markersDisplayed = 0;
+
+    // Display one marker for every Zone with coordinates
+    // inside the approximate Talisay City viewing boundary.
+    zones.forEach(function (zone) {
+
+        if (zone.latitude === null || zone.longitude === null) {
+            return;
+        }
+
+        const latitude = Number(zone.latitude);
+        const longitude = Number(zone.longitude);
+
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+            return;
+        }
+
+        const coordinates = L.latLng(latitude, longitude);
+
+        // Do not display markers outside the Talisay map bounds.
+        if (!talisayBounds.contains(coordinates)) {
+            return;
+        }
+
+        const status = zone.status || "UNKNOWN";
+        const color = statusColors[status] || statusColors.UNKNOWN;
+
+        const marker = L.circleMarker(
+            coordinates,
+            {
+                radius: 10,
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.9,
+                weight: 2
+            }
+        );
+
+        const popupContent = `
+            <div>
+                <strong>
+                    ${escapeHTML(zone.barangay)} - ${escapeHTML(zone.zone_name)}
+                </strong>
+                <br>
+                <span style="color: ${color}; font-weight: bold;">
+                    ● ${escapeHTML(statusLabels[status] || statusLabels.UNKNOWN)}
+                </span>
+                <br>
+                ${
+                    zone.reported_at
+                        ? "Last report: " + escapeHTML(
+                            new Date(zone.reported_at).toLocaleString()
+                          )
+                        : "No qualifying reports within the last 24 hours."
+                }
+            </div>
+        `;
+
+        marker.bindPopup(popupContent);
+        marker.addTo(map);
+
+        markersDisplayed++;
+    });
+
+    // Display a message when no Zones have coordinates
+    // inside the map boundary.
+    if (markersDisplayed === 0) {
+        L.popup()
+            .setLatLng(talisayBounds.getCenter())
+            .setContent(
+                "No Zone coordinates are currently available inside the map area."
+            )
+            .openOn(map);
+    }
+
+    // Prevent the map from expanding outside the city view.
+    map.setMaxBounds(talisayBounds);
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+            return {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            }[character];
+        });
+    }
+
+});
+</script>
+
+{% endblock %}
